@@ -1,0 +1,9 @@
+LIBRARY kernel32.dll
+EXPORTS
+GetModuleHandleA@4
+GetModuleFileNameA@12
+VirtualProtect@16
+CreateFileA@28
+WriteFile@20
+lstrcmpiA@8
+GetLocalTime@4

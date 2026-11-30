@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[Unit]
+Description=GTA IV adaptive triggers for the DualSense, started by the game's ps5-triggers.asi
+
+[Socket]
+ListenDatagram=127.0.0.1:47612
+
+[Install]
+WantedBy=sockets.target

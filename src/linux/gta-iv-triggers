@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Sets the DualSense's adaptive triggers from what GTA IV's ps5-triggers.asi plugin sends.
+
+systemd starts it from gta-iv-triggers.socket at the first datagram to 127.0.0.1:47612. A datagram
+is b"GT4T" and 22 bytes: the right trigger's effect (mode and 10 parameters), then the left one's.
+With no datagram for 2 s the triggers go back to off, and after 2 minutes the program exits.
+Run by hand with an effect, such as `gta-iv-triggers test 01 28 80`, it sets that effect on both
+triggers, prints what the controller reports, and turns them off again.
+"""
+import glob
+import os
+import socket
+import sys
+import time
+import zlib
+
+PORT = 47612
+OFF = bytes([0x05] + [0] * 10)
+DUALSENSE = ("0000054C:00000CE6", "0000054C:00000DF2")
+
+
+def find():
+    for d in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+        try:
+            uevent = open(d + "/device/uevent").read()
+        except OSError:
+            continue
+        if any(i in uevent for i in DUALSENSE):
+            bus = uevent.split("HID_ID=")[1][:4]
+            return "/dev/" + os.path.basename(d), bus == "0005"
+    return None, False
+
+
+class Pad:
+    def __init__(self):
+        self.fd = None
+        self.bluetooth = False
+        self.seq = 0
+        self.path = None
+
+    def send(self, right, left):
+        for _ in range(2):
+            if self.fd is None:
+                self.path, self.bluetooth = find()
+                if not self.path:
+                    return False
+                try:
+                    self.fd = os.open(self.path, os.O_RDWR)
+                except OSError:
+                    return False
+            common = bytearray(47)
+            common[0] = 0x04 | 0x08  # only the right and left trigger effects change
+            common[10:21] = right
+            common[21:32] = left
+            if self.bluetooth:
+                report = bytearray(78)
+                report[0], report[1], report[2] = 0x31, self.seq << 4, 0x10
+                self.seq = (self.seq + 1) & 15
+                report[3:50] = common
+                report[74:78] = zlib.crc32(b"\xa2" + bytes(report[:74])).to_bytes(4, "little")
+            else:
+                report = bytearray(63)
+                report[0] = 0x02
+                report[1:48] = common
+            try:
+                os.write(self.fd, report)
+                return True
+            except OSError:
+                os.close(self.fd)
+                self.fd = None
+        return False
+
+    def effects(self):
+        """The trigger state bytes of a fresh USB input report, right then left: 09 or 19 when off."""
+        if self.fd is None or self.bluetooth:
+            return None
+        os.set_blocking(self.fd, False)
+        try:
+            while os.read(self.fd, 64):
+                pass
+        except BlockingIOError:
+            pass
+        os.set_blocking(self.fd, True)
+        data = os.read(self.fd, 64)
+        return "%02x %02x" % (data[42], data[43])
+
+
+def serve():
+    if os.environ.get("LISTEN_FDS") == "1":
+        sock = socket.socket(fileno=3)
+    else:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(("127.0.0.1", PORT))
+    sock.settimeout(2)
+    pad = Pad()
+    current = None
+    idle = 0
+    while idle < 120:
+        try:
+            data = sock.recv(64)
+        except socket.timeout:
+            idle += 2
+            if current != OFF * 2 and pad.send(OFF, OFF):
+                current = OFF * 2
+            continue
+        idle = 0
+        if len(data) != 26 or data[:4] != b"GT4T":
+            continue
+        if data[4:] != current and pad.send(data[4:15], data[15:26]):
+            current = data[4:]
+    pad.send(OFF, OFF)
+
+
+def test(args):
+    effect = bytes(int(a, 16) for a in args).ljust(11, b"\0")
+    pad = Pad()
+    if not pad.send(effect, effect):
+        sys.exit("no DualSense found")
+    print(pad.path, "bluetooth" if pad.bluetooth else "usb")
+    for _ in range(5):
+        print("trigger state, right and left:", pad.effects())
+        time.sleep(1)
+    pad.send(OFF, OFF)
+    time.sleep(0.2)
+    print("after off:", pad.effects())
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "test":
+        test(sys.argv[2:])
+    else:
+        serve()
