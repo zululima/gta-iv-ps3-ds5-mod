@@ -28,56 +28,6 @@ drive-by controls.
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 
-## Install
-
-1. For the PS3 paintings, download
-   [Loading screens from PS3 version of the game](https://libertycity.net/files/gta-4/128603-loading-screens-from-ps3-version-of-the-game.html)
-   into `~/Downloads`. Without them the install leaves the loading screens as
-   they are.
-2. Clone this repository:
-
-   ```bash
-   git clone https://github.com/zululima/gta-iv-ps3-ds5-mod.git
-   ```
-
-3. Put the paintings into the clone:
-
-   ```bash
-   unrar e ~/Downloads/1562690066_gta_iv_ps3_background.rar loadingscreens.wtd \
-     gta-iv-ps3-ds5-mod/src/loading-screens/
-   ```
-
-4. Quit GTA IV and install:
-
-   ```bash
-   gta-iv-ps3-ds5-mod/src/install.sh
-   ```
-
-   It finds the game in your Steam libraries, or in the folder `GTAIV_DIR`
-   names, builds the plugins and keeps a `.orig` copy of each game file it
-   changes. Run it again after you change your screens, since the window rule
-   holds the primary screen's position.
-5. In Steam, open GTA IV's Properties and set its launch options, with your
-   screen's size after `-W` and `-H`:
-
-   ```text
-   WINEDLLOVERRIDES="dinput8=n,b" gamescope -w 1152 -h 640 -W 2560 -H 1440 -f -- %command% -norestrictions -nomemrestrict
-   ```
-
-   The game then renders at 1152x640, the PS3 version's resolution, and
-   gamescope scales it to your screen.
-6. Start the game and set Video Mode to 1152x640 in its graphics settings.
-
-## Uninstall
-
-```bash
-gta-iv-ps3-ds5-mod/src/uninstall.sh
-```
-
-It removes the plugins and the trigger service, puts back each file the
-install changed from its `.orig` copy, turns Console Select Menu back on and
-removes the window rule.
-
 ## How it works
 
 - `src/plugins/console-loading` hooks the game's loading screen functions and
@@ -95,6 +45,9 @@ removes the window rule.
   effect on both triggers.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
   show one painting per screen.
+- `src/AGENTS.md` holds the install and uninstall steps for a coding agent,
+  such as Claude Code, and the two it leaves to you: the PS3 paintings'
+  download and GTA IV's launch options in Steam.
 
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
@@ -125,5 +78,5 @@ So the mod changes an effect only where the game calls for it:
 
 The code is under the GNU Affero General Public License 3.0 or later
 ([LICENSE](LICENSE)), and this README under CC BY-SA 4.0
-([src/LICENSE-PROSE](src/LICENSE-PROSE)). The PS3 paintings belong to
+([LICENSE-PROSE](LICENSE-PROSE)). The PS3 paintings belong to
 Rockstar Games and are not part of this repository.
