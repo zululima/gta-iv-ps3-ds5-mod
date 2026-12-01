@@ -109,11 +109,11 @@ static DWORD shotGap(DWORD w) {
     return 0;
 }
 
-// L2, which aims, has no effect.
+// L2, which aims, has no effect, and neither has R2 for a thrown weapon.
 static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
     DWORD gap = shotGap(w);
-    if (w == 4 || w == 5) { RESIST(e->right, 0x20, LIGHT); e->name = "thrown weapon"; }
-    else if (w == 7 || w == 9) { SECTION(e->right, 0x60, 0x90, LIGHT); e->name = "pistol"; }
+    if (w == 4 || w == 5) { e->name = "thrown weapon"; return; }
+    if (w == 7 || w == 9) { SECTION(e->right, 0x60, 0x90, LIGHT); e->name = "pistol"; }
     else if (w == 10 || w == 11) { SECTION(e->right, 0x50, 0xA0, LIGHT); e->name = "shotgun"; }
     else if (gap) {
         if (pulse) VIBRATE(e->right, (BYTE)(2000 / gap), FAINT, 0);
@@ -124,7 +124,7 @@ static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
     else if (w == 18) { SECTION(e->right, 0x90, 0xD0, LIGHT); e->name = "rocket launcher"; }
     else if (w > 20) { SECTION(e->right, 0x60, 0x90, LIGHT); e->name = "weapon id over 20"; }
     else { e->name = "unarmed or melee"; return; }
-    if (!clip && w != 4 && w != 5) { OFF(e->right); e->name = "empty clip"; }
+    if (!clip) { OFF(e->right); e->name = "empty clip"; }
 }
 
 // A change of effect moves the trigger motor, which the hand feels as a buzz. So R2 keeps its effect

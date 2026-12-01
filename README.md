@@ -9,7 +9,7 @@ drive-by controls.
 | --- | --- |
 | Loading screens | The six PS3 paintings, one per screen, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. |
 | Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
-| Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
+| Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
 | Quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
 | Screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
@@ -85,7 +85,9 @@ removes the window rule.
   the bytes it patches and leaves other versions of the game alone.
 - `src/plugins/ps3-rumble` wraps `XInputSetState`, which the game looks up at
   run time, and rounds each rumble call to what the DualShock 3 can do. It
-  also logs, with the time, what the controller gives the game.
+  also logs, with the time, what the controller gives the game, and each
+  stretch of 2 seconds or more in which the controller sent nothing new while
+  something on it was held.
 - `src/plugins/ps5-triggers` reads the player's state through the game's
   script functions after each frame and sends the trigger effects to
   127.0.0.1:47612, where systemd starts `src/linux/gta-iv-triggers`, which
@@ -96,6 +98,28 @@ removes the window rule.
 
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
+
+## Why a trigger buzzes when its effect changes
+
+Each adaptive trigger has a motor that moves a trigger stop, the part that
+pushes back on the trigger. Setting an effect moves the stop to where the
+effect begins, and turning the effect off moves it back to its neutral
+position, as the
+[DualSense trigger effect reference](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db)
+says of its Off effect. The hand feels that travel as a short buzz, however
+light the effect is. Every effect here already runs at its lightest:
+resistance and the click sections at force 0, which the reference names soft
+rigidity, and the pulses at vibration strength 1.
+
+So the mod changes an effect only where the game calls for it:
+
+- Taking out the phone leaves R2 as it was.
+- While you cycle weapons, R2 keeps its effect until one weapon has been held
+  for 0.3 seconds and its clip reads loaded, or for 2.5 seconds, since the
+  game reports an empty clip while a gun is drawn.
+- Getting into a vehicle, opening the pause menu or its map, a cutscene and an
+  empty clip turn the effect off, so each of them buzzes once on the way in
+  and once on the way out when a gun with an effect is drawn.
 
 ## License
 

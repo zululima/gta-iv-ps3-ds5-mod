@@ -7,3 +7,4 @@ CreateFileA@28
 WriteFile@20
 lstrcmpiA@8
 GetLocalTime@4
+GetTickCount@0

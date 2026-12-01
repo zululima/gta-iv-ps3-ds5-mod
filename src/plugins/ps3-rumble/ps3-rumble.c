@@ -5,7 +5,8 @@
 // with GetProcAddress at run time rather than importing it. It also logs, with the time, each
 // change of rumble, each change of what xinput9_1_0!XInputGetState gives the game from the pad
 // (buttons, L2 and R2 past the press threshold, sticks out of their dead zones) and each change of
-// its result, where 1167 means the game sees no pad.
+// its result, where 1167 means the game sees no pad. A pad whose packet number stays the same for
+// 2 s while something on it is held gets a line with its whole state, and another when it moves.
 
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
@@ -26,6 +27,7 @@ __declspec(dllimport) HANDLE __stdcall CreateFileA(const char *, DWORD, DWORD, v
 __declspec(dllimport) BOOL __stdcall WriteFile(HANDLE, const void *, DWORD, DWORD *, void *);
 __declspec(dllimport) int __stdcall lstrcmpiA(const char *, const char *);
 __declspec(dllimport) void __stdcall GetLocalTime(SYSTEMTIME *);
+__declspec(dllimport) DWORD __stdcall GetTickCount(void);
 
 void *memset(void *d, int c, unsigned n) { BYTE *p = d; while (n--) *p++ = (BYTE)c; return d; }
 void *memcpy(void *d, const void *s, unsigned n) { BYTE *p = d; const BYTE *q = s; while (n--) *p++ = *q++; return d; }
@@ -37,7 +39,7 @@ static HANDLE logFile = (HANDLE)-1;
 static volatile long logged;
 static XINPUT_VIBRATION lastRumble;
 static int rumbleLines;
-static DWORD lastResult[4] = { 2, 2, 2, 2 }, lastInput[4];
+static DWORD lastResult[4] = { 2, 2, 2, 2 }, lastInput[4], lastPacket[4], packetAt[4], stalled[4];
 
 static void put(const char *s) {
     DWORD n = 0, w;
@@ -98,8 +100,23 @@ static DWORD __stdcall SetState(DWORD user, XINPUT_VIBRATION *v) {
 
 static int outside(short v, short deadZone) { return v > deadZone || v < -deadZone; }
 
+static char *signedNum(char *p, int v) {
+    if (v < 0) { *p++ = '-'; v = -v; }
+    return num(p, (unsigned)v);
+}
+
+static void logState(DWORD user, const char *what, DWORD ms, XINPUT_STATE *s) {
+    char line[160], *p = stamp(line);
+    p = put2(p, "pad "); p = num(p, user); p = put2(p, what); p = num(p, ms);
+    p = put2(p, " ms: input "); p = hex(p, lastInput[user]);
+    p = put2(p, " left stick "); p = signedNum(p, s->lx); *p++ = ' '; p = signedNum(p, s->ly);
+    p = put2(p, " right stick "); p = signedNum(p, s->rx); *p++ = ' '; p = signedNum(p, s->ry);
+    p = put2(p, " L2 "); p = num(p, s->lt); p = put2(p, " R2 "); p = num(p, s->rt);
+    end(line, p);
+}
+
 static DWORD __stdcall GetState(DWORD user, XINPUT_STATE *s) {
-    DWORD r = realGet(user, s), input;
+    DWORD r = realGet(user, s), input, now;
     char line[80], *p;
     if (user > 3) return r;
     if (r != lastResult[user]) {
@@ -115,6 +132,16 @@ static DWORD __stdcall GetState(DWORD user, XINPUT_STATE *s) {
         lastInput[user] = input;
         p = stamp(line); p = put2(p, "pad "); p = num(p, user); p = put2(p, " input "); p = hex(p, input);
         end(line, p);
+    }
+    now = GetTickCount();
+    if (s->packet != lastPacket[user]) {
+        if (stalled[user]) logState(user, " moved again after ", now - packetAt[user], s);
+        stalled[user] = 0;
+        lastPacket[user] = s->packet;
+        packetAt[user] = now;
+    } else if (!stalled[user] && input && now - packetAt[user] >= 2000) {
+        stalled[user] = 1;
+        logState(user, " sent the same packet for ", now - packetAt[user], s);
     }
     return r;
 }
