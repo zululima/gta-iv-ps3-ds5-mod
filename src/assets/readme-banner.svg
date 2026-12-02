@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#07101f"/><stop offset="0.6" stop-color="#0c1d3d"/><stop offset="1" stop-color="#123a73"/>
+</linearGradient></defs>
+<rect width="1280" height="400" fill="url(#bg)"/>
+<path d="M -50 168 C 320 128, 576 208, 896 152 S 1330 192, 1360 168" fill="none" stroke="#9cc4ff" stroke-opacity="0.23" stroke-width="1.6"/>
+<path d="M -50 190 C 320 145, 576 235, 896 172 S 1330 217, 1360 190" fill="none" stroke="#9cc4ff" stroke-opacity="0.20" stroke-width="2.0"/>
+<path d="M -50 212 C 320 162, 576 262, 896 192 S 1330 242, 1360 212" fill="none" stroke="#9cc4ff" stroke-opacity="0.17" stroke-width="2.4"/>
+<path d="M -50 234 C 320 180, 576 288, 896 212 S 1330 267, 1360 234" fill="none" stroke="#9cc4ff" stroke-opacity="0.15" stroke-width="2.8"/>
+<path d="M -50 256 C 320 197, 576 315, 896 232 S 1330 292, 1360 256" fill="none" stroke="#9cc4ff" stroke-opacity="0.12" stroke-width="3.2"/>
+<path d="M -50 278 C 320 214, 576 342, 896 252 S 1330 316, 1360 278" fill="none" stroke="#9cc4ff" stroke-opacity="0.10" stroke-width="3.6"/>
+<path d="M -50 300 C 320 231, 576 369, 896 272 S 1330 341, 1360 300" fill="none" stroke="#9cc4ff" stroke-opacity="0.08" stroke-width="4.0"/>
+<path d="M 1116 250 A 81 81 0 0 1 1083 188" fill="none" stroke="#3d8bff" stroke-opacity="0.90" stroke-width="6.0" stroke-linecap="round"/>
+<path d="M 1102 266 A 106 106 0 0 1 1059 184" fill="none" stroke="#3d8bff" stroke-opacity="0.65" stroke-width="6.0" stroke-linecap="round"/>
+<path d="M 1088 282 A 132 132 0 0 1 1035 180" fill="none" stroke="#3d8bff" stroke-opacity="0.40" stroke-width="6.0" stroke-linecap="round"/>
+<path d="M 1109 140 C 1168 119, 1220 166, 1207 234 C 1201 264, 1168 268, 1156 247 C 1143 217, 1126 183, 1109 140 Z" fill="#e8eef8"/>
+<path d="M 1207 234 C 1201 264, 1168 268, 1156 247 C 1177 249, 1194 238, 1207 234 Z" fill="#b9c6dc"/>
+<text x="1164" y="207" font-family="Noto Sans" font-weight="700" font-size="29" fill="#0d1a33" text-anchor="middle">R2</text>
+<text x="70" y="165" font-family="Noto Sans" font-weight="700" font-size="64" fill="#ffffff">gta-iv-ps3-ds5-mod</text>
+<text x="73" y="208" font-family="Noto Sans" font-size="25" fill="#c3d3ea">GTA IV on Linux, closer to the PS3 version, with DualSense adaptive triggers</text>
+<rect x="70" y="256" width="241" height="38" rx="19" fill="#ffffff" fill-opacity="0.07" stroke="#9cc4ff" stroke-opacity="0.35"/>
+<text x="190" y="281" font-family="Noto Sans" font-size="20" fill="#d6e2f5" text-anchor="middle">PS3 loading screens</text>
+<rect x="327" y="256" width="140" height="38" rx="19" fill="#ffffff" fill-opacity="0.07" stroke="#9cc4ff" stroke-opacity="0.35"/>
+<text x="397" y="281" font-family="Noto Sans" font-size="20" fill="#d6e2f5" text-anchor="middle">PS3 rumble</text>
+<rect x="483" y="256" width="218" height="38" rx="19" fill="#ffffff" fill-opacity="0.07" stroke="#9cc4ff" stroke-opacity="0.35"/>
+<text x="592" y="281" font-family="Noto Sans" font-size="20" fill="#d6e2f5" text-anchor="middle">Adaptive triggers</text>
+<rect x="717" y="256" width="218" height="38" rx="19" fill="#ffffff" fill-opacity="0.07" stroke="#9cc4ff" stroke-opacity="0.35"/>
+<text x="826" y="281" font-family="Noto Sans" font-size="20" fill="#d6e2f5" text-anchor="middle">Console drive-bys</text>
+</svg>

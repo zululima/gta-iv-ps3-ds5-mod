@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/assets/readme-banner.png" alt="gta-iv-ps3-ds5-mod: GTA IV on Linux, closer to the PS3 version, with DualSense adaptive triggers">
+</p>
+
 # gta-iv-ps3-ds5-mod
 
 Makes Grand Theft Auto IV: The Complete Edition on Steam play more like the PS3
@@ -77,6 +81,6 @@ So the mod changes an effect only where the game calls for it:
 ## License
 
 The code is under the GNU Affero General Public License 3.0 or later
-([LICENSE](LICENSE)), and this README under CC BY-SA 4.0
-([LICENSE-PROSE](LICENSE-PROSE)). The PS3 paintings belong to
+([LICENSE](LICENSE)), and this README and the pictures in `src/assets` under
+CC BY-SA 4.0 ([LICENSE-PROSE](LICENSE-PROSE)). The PS3 paintings belong to
 Rockstar Games and are not part of this repository.
