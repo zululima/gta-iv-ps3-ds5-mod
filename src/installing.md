@@ -1,0 +1,102 @@
+# Installing gta-iv-ps3-ds5-mod
+
+What the mod puts where, what it changes in the game folder and on the
+desktop, and how each part comes out again. A coding agent such as Claude
+Code can install or remove it from this page, in a clone of this repository.
+GTA IV has to be closed first.
+
+## The game folder
+
+The game folder is the `GTAIV` folder that holds `GTAIV.exe`, under
+`steamapps/common/Grand Theft Auto IV/` of a Steam library. The libraries are
+the `"path"` entries of `~/.local/share/Steam/steamapps/libraryfolders.vdf`.
+Its `plugins` folder comes with an ASI loader, such as the one
+[Gillian's GTA IV Modding Guide](https://gillian-guide.github.io/) installs;
+without it, the game loads none of the plugins below.
+
+## What goes where
+
+| What | Where | From |
+| --- | --- | --- |
+| The three plugins | `plugins/console-loading.asi`, `ps3-rumble.asi` and `ps5-triggers.asi` | `src/build.sh` builds them into `src/build/` with clang, lld and llvm |
+| The trigger service | `~/.local/bin/gta-iv-triggers`, mode 755 | `src/linux/gta-iv-triggers` |
+| Its systemd units | `~/.config/systemd/user/gta-iv-triggers.socket` and `.service`, with the socket enabled and started | `src/linux/` |
+| The window rule, on KDE Plasma | the group `gta-iv-ps3-ds5-mod` of `~/.config/kwinrulesrc` | the keys below |
+
+A plugin is replaced by copying the new file next to the old one under another
+name and moving it over the old file, so a file the game holds is never
+written in place.
+
+The window rule has these keys, and KWin reads it after
+`qdbus6 org.kde.KWin /KWin reconfigure`:
+
+| Key | Value |
+| --- | --- |
+| `Description` | `Gamescope on the primary screen (gta-iv-ps3-ds5-mod)` |
+| `wmclass` | `gamescope` |
+| `wmclassmatch` | `1` |
+| `position` | the primary screen's `x,y` |
+| `positionrule` | `3` |
+| `screen` | `0` |
+| `screenrule` | `2` |
+
+The primary screen is the enabled output with the lowest `priority` in
+`kscreen-doctor -j`, so the rule needs writing again after a change of
+screens. KWin opens a new window on the screen that has focus and reads a
+screen rule only when a window moves, so the position rule is what puts
+gamescope on the primary screen; the screen rule keeps it there.
+
+## What changes in the game folder
+
+Each file below gets a `.orig` copy beside it before it first changes, and an
+existing `.orig` copy is the game's original, so it is kept.
+
+- **Loading screens.** The PS3 paintings come from
+  [Loading screens from PS3 version of the game](https://libertycity.net/files/gta-4/128603-loading-screens-from-ps3-version-of-the-game.html),
+  whose archive downloads only through that page, by hand. Its
+  `loadingscreens.wtd` replaces both `pc/textures/loadingscreens.wtd` and
+  `pc/textures/loadingscreens_ingame.wtd`, and
+  `src/loading-screens/console-dat.py` writes
+  `common/data/loadingscreens_pc.dat` and
+  `common/data/loadingscreens_ingame_pc.dat` from their `.orig` copies, one
+  painting per screen. Its arguments are the original and the new file of
+  each list, in that order.
+- **Proper Cover and Drive-by.** Where `plugins/ProperCoverandDrive-By.ini`
+  exists, `Enable=0` in its `[DriveBy]` section turns off its GTA V style
+  drive-bys, so L1 fires at once as on the PS3.
+- **Console Select Menu.** Where `plugins/ConsoleSelectMenuIV.asi` exists, it
+  and `ConsoleSelectMenuIV.ini` are renamed to end in `.off`, since its plugin
+  can keep the game from quitting.
+
+## In Steam and in the game
+
+Two settings are made by hand:
+
+- GTA IV's launch options, in its Properties in Steam, with the screen's size
+  after `-W` and `-H`:
+
+  ```text
+  WINEDLLOVERRIDES="dinput8=n,b" gamescope -w 1152 -h 640 -W 2560 -H 1440 -f -- %command% -norestrictions -nomemrestrict
+  ```
+
+  The game then renders at 1152x640, the PS3 version's resolution, and
+  gamescope scales it to the screen.
+- Video Mode 1152x640, in the game's graphics settings.
+
+## Removing it
+
+- Delete the three plugins and their `.log` files from `plugins`.
+- Stop and disable `gta-iv-triggers.socket`, stop `gta-iv-triggers.service`,
+  delete the program and both units, and reload systemd's user units.
+- Move each `.orig` copy back over its file, and rename the Console Select
+  Menu files back from `.off`.
+- Delete every key of the window rule's group with `kwriteconfig6 --delete`,
+  then reconfigure KWin. KWin 6.8 reads every group of `kwinrulesrc` as a
+  rule, so a rule goes only when its keys do.
+- Clear GTA IV's launch options in Steam.
+
+## Checking it
+
+Each plugin writes a `.log` file beside itself in `plugins`.
+`gta-iv-triggers test 01 28 80` sets one effect on both triggers, prints what
+the controller reports and turns it off again.

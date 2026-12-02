@@ -32,6 +32,9 @@ drive-by controls.
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 
+[src/installing.md](src/installing.md) says what the mod puts where, what it
+changes and how to remove it, for you or a coding agent such as Claude Code.
+
 ## How it works
 
 - `src/plugins/console-loading` hooks the game's loading screen functions and
@@ -49,9 +52,6 @@ Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
   effect on both triggers.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
   show one painting per screen.
-- `src/AGENTS.md` holds the install and uninstall steps for a coding agent,
-  such as Claude Code, and the two it leaves to you: the PS3 paintings'
-  download and GTA IV's launch options in Steam.
 
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
