@@ -11,7 +11,7 @@ drive-by controls.
 
 | Part | What it does |
 | --- | --- |
-| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. |
+| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. The start of the game waits until all six have shown once, about 48 seconds, as the PS3 showed them for 52 to 98 seconds while it loaded. |
 | Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
 | Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |

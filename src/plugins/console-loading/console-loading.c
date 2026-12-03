@@ -6,6 +6,8 @@
 // puts that shutdown off until the game first sets another render function than the painting
 // slideshow (0x5cc170), as it does when it fades in, skips SetLoadingRenderFunction while the
 // slideshow is up, and logs every render function change to console-loading.log beside the plugin.
+// At the start of the game it also holds that fade-in until the six paintings, 8 s each, have shown
+// once.
 
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
@@ -21,6 +23,8 @@ __declspec(dllimport) HANDLE __stdcall CreateFileA(const char *, DWORD, DWORD, v
 __declspec(dllimport) BOOL __stdcall WriteFile(HANDLE, const void *, DWORD, DWORD *, void *);
 __declspec(dllimport) void __stdcall GetLocalTime(SYSTEMTIME *);
 __declspec(dllimport) DWORD __stdcall GetCurrentThreadId(void);
+__declspec(dllimport) void __stdcall Sleep(DWORD);
+__declspec(dllimport) DWORD __stdcall GetTickCount(void);
 
 void *memset(void *d, int c, unsigned n) { BYTE *p = d; while (n--) *p++ = (BYTE)c; return d; }
 void *memcpy(void *d, const void *s, unsigned n) { BYTE *p = d; const BYTE *q = s; while (n--) *p++ = *q++; return d; }
@@ -32,6 +36,7 @@ void *memcpy(void *d, const void *s, unsigned n) { BYTE *p = d; const BYTE *q = 
 #define LOAD_END_RETURN 0x5c1b58
 #define BOOT_LOAD_RETURN 0x59d755
 #define SHUTDOWN_FUNCTION 0x5cde90
+#define HOLD_MS 47500
 
 enum { SET_LOADING, SET_FUNCTION, CLEAR, RESUME, SHUTDOWN, SITES };
 
@@ -47,7 +52,8 @@ static DWORD base;
 static HANDLE logFile = (HANDLE)-1;
 static volatile long lock;
 static int lines;
-static volatile int deferred;
+static volatile int deferred, holdStart;
+static DWORD slideshowSince;
 static BYTE stubs[SITES][48];
 static struct { DWORD id, from, state[5], count; } seen[128];
 
@@ -85,15 +91,28 @@ static int __cdecl hook(DWORD id, DWORD *frame) {
     state[2] = shown(rt[0xFD0 / 4]);
     state[3] = id == SET_FUNCTION ? shown(frame[1]) : 0;
     state[4] = id == SET_FUNCTION ? shown(frame[4]) : 0;
+    if (!slideshowSince && state[0] && (state[1] == SLIDESHOW || state[2] == SLIDESHOW)) slideshowSince = GetTickCount();
     if (id == SET_LOADING && state[0] && from != SHUTDOWN_RETURN && (state[1] == SLIDESHOW || state[2] == SLIDESHOW)) {
         skip = 1; note = " KEPT THE PAINTINGS";
     } else if (id == SHUTDOWN && (from == LOAD_END_RETURN || from == BOOT_LOAD_RETURN) && state[0]) {
         deferred = 1; skip = 1; note = " PUT OFF UNTIL THE GAME FADES IN";
+        if (from == BOOT_LOAD_RETURN) holdStart = 1;
     } else if (id == SHUTDOWN) {
         deferred = 0;
     } else if (id == SET_FUNCTION && deferred && state[3] != SLIDESHOW) {
-        char buf[80], *p = buf;
+        char buf[120], *p = buf;
+        DWORD up = GetTickCount() - slideshowSince;
         deferred = 0;
+        if (holdStart && up < HOLD_MS) {
+            p = stamp(p); p = put(p, " paintings up for "); p = dec(p, up, 1);
+            p = put(p, " ms, holding the fade-in for "); p = dec(p, HOLD_MS - up, 1); p = put(p, " ms\r\n");
+            while (__sync_lock_test_and_set(&lock, 1)) ;
+            logLine(buf, p);
+            __sync_lock_release(&lock);
+            p = buf;
+            Sleep(HOLD_MS - up);
+        }
+        holdStart = 0;
         p = stamp(p); p = put(p, " running the loading screen shutdown that was put off\r\n");
         while (__sync_lock_test_and_set(&lock, 1)) ;
         logLine(buf, p);

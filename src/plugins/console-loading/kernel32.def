@@ -7,3 +7,5 @@ CreateFileA@28
 WriteFile@20
 GetLocalTime@4
 GetCurrentThreadId@0
+Sleep@4
+GetTickCount@0
