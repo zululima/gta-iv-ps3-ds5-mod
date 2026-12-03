@@ -41,17 +41,6 @@ ScaleAmount 1 : 0.0001 0.0001
 
 '''
 
-def multi(n, label, texs, flag):
-    k = len(texs)
-    o = f"#\n# {n} - Main Screen{label}\n#\n\n[BEGIN]\n\nFlag : {flag}\n\nObjects : {k}\n\nDuration : {8000 * k}\n\nFade : IN_OUT\n\n"
-    o += "".join(f"Texture {i + 1} : {t} BEFORE\n" for i, t in enumerate(texs)) + "\n"
-    o += "".join(f"StartTime {i + 1} : {8000 * i}\n" for i in range(k)) + "\n"
-    o += "".join(f"EndTime {i + 1} : {8000 * (i + 1)}\n" for i in range(k)) + "\n"
-    for key, val in (("MoveTime", "20"), ("ScaleTime", "20"), ("StartPos", "0.5 0.5"), ("MoveAmount", "0.000 0.000"),
-                     ("StartSize", "1.0 1.0"), ("ScaleAmount", "0.0001 0.0001")):
-        o += "".join(f"{key} {i + 1} : {val}\n" for i in range(k)) + "\n"
-    return o + "[END]\n\n\n"
-
 def rewrite(src, dst, textures, flags=FLAGS):
     lines = open(src, newline='').read().replace('\r\n', '\n').split('\n')
     out, block, in_block, first_no = [], [], False, None
@@ -73,10 +62,7 @@ def rewrite(src, dst, textures, flags=FLAGS):
                     first_no = True
                     start = int(out_num[0]) if out_num else 1
                     for i, t in enumerate(textures):
-                        if isinstance(t, list):
-                            out.append(multi(start + i, i + 1, t, flags.get(i, 'NONE')))
-                        else:
-                            out.append(entry(start + i, i + 1, t, flags.get(i, 'NONE')))
+                        out.append(entry(start + i, i + 1, t, flags.get(i, 'NONE')))
             continue
         m = re.match(r'# (\d+) - Main Screen', line)
         if m:
@@ -89,14 +75,14 @@ def rewrite(src, dst, textures, flags=FLAGS):
         out.append(line)
     open(dst, 'w', newline='').write('\r\n'.join(out).replace('\n', '\r\n').replace('\r\r\n', '\r\n'))
 
-# Console numbering of Rockstar's loadingscreens_360.wtd (loadscreen01..06) mapped to the slots
-# that hold the same paintings in the PS3 texture file: dominoes, woman at the car, diner, car with
-# the gun, car with the badge, warehouse. In-game loads start at the second, since the boot shows the
+# The paintings in the order the PS3 and Xbox 360 show them while the game starts, as captures of
+# both show it: warehouse, woman with the lollipop, dominoes, woman at the car, police with the
+# shotgun, car with the police car behind it. The PS3 texture file holds the first, third and fourth
+# in slots 6_1, 4_1 and 5_1; add-paintings.py puts the other three into 3_1, 7_1 and 9_1, which
+# otherwise repeat 1_1, 6_1 and 8_1. In-game loads start at the second, since the boot shows the
 # first, and end the in-game loop on the last screen as the PC list does.
-SIX = ['4_1', '5_1', '8_1', '2_1', '1_1', '6_1']
-FIRST3 = len(sys.argv) > 5 and sys.argv[5] == 'first3'
+SIX = ['6_1', '3_1', '4_1', '5_1', '7_1', '9_1']
 out_num = []
-rewrite(sys.argv[1], sys.argv[2], [SIX[:3], *SIX[3:]] if FIRST3 else SIX)
+rewrite(sys.argv[1], sys.argv[2], SIX)
 out_num = []
-rewrite(sys.argv[3], sys.argv[4], [SIX[:3], '2_1', '1_1'] if FIRST3 else SIX[1:] + SIX[:1],
-        FLAGS if FIRST3 else {0: 'INITIAL_MAIN', 5: 'LAST_INGAME'})
+rewrite(sys.argv[3], sys.argv[4], SIX[1:] + SIX[:1], {0: 'INITIAL_MAIN', 5: 'LAST_INGAME'})

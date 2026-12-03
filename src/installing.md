@@ -54,13 +54,32 @@ existing `.orig` copy is the game's original, so it is kept.
 - **Loading screens.** The PS3 paintings come from
   [Loading screens from PS3 version of the game](https://libertycity.net/files/gta-4/128603-loading-screens-from-ps3-version-of-the-game.html),
   whose archive downloads only through that page, by hand. Its
-  `loadingscreens.wtd` replaces both `pc/textures/loadingscreens.wtd` and
+  `loadingscreens.wtd` lacks three of the six paintings the consoles show
+  while the game starts: the woman with the lollipop, the police with the
+  shotgun and the car with the police car behind it. They come from the
+  3840x2160 preview images of
+  [HD Xbox 360 Loading Screens](https://www.nexusmods.com/gta4/mods/329) by
+  ValentynL, and `src/loading-screens/add-paintings.py` writes them into
+  slots `3_1`, `7_1` and `9_1` of a copy of that file:
+
+  ```bash
+  python3 src/loading-screens/add-paintings.py loadingscreens.wtd \
+    loadingscreens-console.wtd 3_1=lollipop.jpeg 7_1=police.jpeg 9_1=car.jpeg
+  ```
+
+  | Slot | Painting | Preview image |
+  | --- | --- | --- |
+  | `3_1` | woman with the lollipop | [https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873241-766608311.jpeg](https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873241-766608311.jpeg) |
+  | `7_1` | police with the shotgun | [https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873236-528948681.jpeg](https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873236-528948681.jpeg) |
+  | `9_1` | car with the police car | [https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873246-2007335947.jpeg](https://staticdelivery.nexusmods.com/mods/253/images/329/329-1692873246-2007335947.jpeg) |
+
+  The result replaces both `pc/textures/loadingscreens.wtd` and
   `pc/textures/loadingscreens_ingame.wtd`, and
   `src/loading-screens/console-dat.py` writes
   `common/data/loadingscreens_pc.dat` and
   `common/data/loadingscreens_ingame_pc.dat` from their `.orig` copies, one
-  painting per screen. Its arguments are the original and the new file of
-  each list, in that order.
+  painting per screen in the order the PS3 shows them. Its arguments are the
+  original and the new file of each list, in that order.
 - **Proper Cover and Drive-by.** Where `plugins/ProperCoverandDrive-By.ini`
   exists, `Enable=0` in its `[DriveBy]` section turns off its GTA V style
   drive-bys, so L1 fires at once as on the PS3.

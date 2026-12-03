@@ -11,7 +11,7 @@ drive-by controls.
 
 | Part | What it does |
 | --- | --- |
-| Loading screens | The six PS3 paintings, one per screen, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. |
+| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. |
 | Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
 | Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
@@ -29,6 +29,8 @@ drive-by controls.
   session and the udev rules of Steam's `steam-devices` package.
 - clang, lld and llvm to build the plugins, the packages `clang`, `lld` and
   `llvm` on Arch Linux.
+- For the loading screens: Python 3 and Pillow, which writes the DXT1
+  textures, the package `python-pillow` on Arch Linux. Tested with Pillow 13.0.
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 
@@ -51,7 +53,8 @@ changes and how to remove it, for you or a coding agent such as Claude Code.
   writes them to the DualSense. `gta-iv-triggers test 01 28 80` tries one
   effect on both triggers.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
-  show one painting per screen.
+  show one painting per screen, in the PS3's order, and `add-paintings.py`
+  beside it puts the three paintings the PS3 texture file lacks into it.
 
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
