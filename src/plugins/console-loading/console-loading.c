@@ -6,8 +6,11 @@
 // puts that shutdown off until the game first sets another render function than the painting
 // slideshow (0x5cc170), as it does when it fades in, skips SetLoadingRenderFunction while the
 // slideshow is up, and logs every render function change to console-loading.log beside the plugin.
-// At the start of the game it also holds that fade-in until the six paintings, 8 s each, have shown
-// once.
+// The load also stops the loading music at its end (0x5c1648), with no fade; that stop is put off
+// with the shutdown and then fades the music out over 2.7 s, the game's own fade for that stop.
+// At the start of the game the load is held at that stop, ticked as the game's own loading steps
+// tick it, until 2.5 s before the boot list of screens has shown once, and the fade-in for what is
+// left.
 
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
@@ -36,24 +39,33 @@ void *memcpy(void *d, const void *s, unsigned n) { BYTE *p = d; const BYTE *q = 
 #define LOAD_END_RETURN 0x5c1b58
 #define BOOT_LOAD_RETURN 0x59d755
 #define SHUTDOWN_FUNCTION 0x5cde90
-#define HOLD_MS 47500
+#define STOP_TUNE_RETURN 0x5c164d
+#define STOP_TUNE_FUNCTION 0x8e5850
+#define FRONTEND_AUDIO 0x1176888
+#define LOAD_TICK 0x5c31f0
+#define SCREENS 0x19d3b60
+#define SCREEN_SIZE 0x190
+#define SCREEN_INDEX 0x18b6f38
+#define SCREEN_COUNT 0x18b6f3c
+#define FADE_IN_SHARE 2500
 
-enum { SET_LOADING, SET_FUNCTION, CLEAR, RESUME, SHUTDOWN, SITES };
+enum { SET_LOADING, SET_FUNCTION, CLEAR, RESUME, SHUTDOWN, STOP_TUNE, SITES };
 
-static const struct { DWORD addr; const char *name; short code[10]; BYTE len; } sites[SITES] = {
+static const struct { DWORD addr; const char *name; short code[10]; BYTE len, pop; } sites[SITES] = {
     { 0x8da400, "set-loading", { 0x83, 0xEC, 0x28, 0x83, 0x3D, -1, -1, -1, -1, 0x34 }, 10 },
     { 0x8da590, "set-function", { 0x83, 0xEC, 0x1C, 0x56, 0x8B, 0xF1 }, 6 },
     { 0x8da390, "clear", { 0x83, 0xEC, 0x10, 0x8B, 0xC4 }, 5 },
     { 0x5cdf50, "resume-slideshow", { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8 }, 6 },
     { 0x5cdea0, "shutdown", { 0x56, 0xB9, -1, -1, -1, -1 }, 6 },
+    { 0x8e5850, "stop-tune", { 0x56, 0x8B, 0xF1, 0x8B, 0x4E, 0x50 }, 6, 4 },
 };
 
 static DWORD base;
 static HANDLE logFile = (HANDLE)-1;
 static volatile long lock;
 static int lines;
-static volatile int deferred, holdStart;
-static DWORD slideshowSince;
+static volatile int deferred, tuneDeferred, started;
+static DWORD holdUntil;
 static BYTE stubs[SITES][48];
 static struct { DWORD id, from, state[5], count; } seen[128];
 
@@ -81,43 +93,74 @@ static char *stamp(char *p) {
     return p;
 }
 
+static void report(const char *what, long ms) {
+    char buf[120], *p = buf;
+    p = stamp(p); *p++ = ' '; p = put(p, what);
+    if (ms >= 0) { p = put(p, " for "); p = dec(p, ms, 1); p = put(p, " ms"); }
+    p = put(p, "\r\n");
+    while (__sync_lock_test_and_set(&lock, 1)) ;
+    logLine(buf, p);
+    __sync_lock_release(&lock);
+}
+
+// The tick at which the list of screens, from the one up now, has shown once, less half a second, so
+// the last one has faded out and the first has not come back
+static DWORD listEnd(void) {
+    long i = *(long *)game(SCREEN_INDEX), n = *(long *)game(SCREEN_COUNT);
+    DWORD ms = 0;
+    if (i < 0 || i >= n || n > 20) return GetTickCount() + 47500;
+    for (; i < n; i++) ms += *(DWORD *)game(SCREENS + i * SCREEN_SIZE);
+    if (ms > 180000) ms = 180000;
+    return GetTickCount() + (ms > 500 ? ms - 500 : 0);
+}
+
+static void stopTune(void) {
+    if (!tuneDeferred) return;
+    tuneDeferred = 0;
+    ((void (__fastcall *)(DWORD, int, int))game(STOP_TUNE_FUNCTION))(game(FRONTEND_AUDIO), 0, 1);
+}
+
 static int __cdecl hook(DWORD id, DWORD *frame) {
     DWORD *rt = (DWORD *)game(RENDER_THREAD);
     DWORD state[5], from = shown(frame[0]), i, slot = 128;
     const char *note = 0;
-    int skip = 0;
+    int skip = 0, kept;
     state[0] = *(BYTE *)game(LOADSCREEN_SHOWN);
     state[1] = shown(rt[0xFE0 / 4]);
     state[2] = shown(rt[0xFD0 / 4]);
     state[3] = id == SET_FUNCTION ? shown(frame[1]) : 0;
     state[4] = id == SET_FUNCTION ? shown(frame[4]) : 0;
-    if (!slideshowSince && state[0] && (state[1] == SLIDESHOW || state[2] == SLIDESHOW)) slideshowSince = GetTickCount();
-    if (id == SET_LOADING && state[0] && from != SHUTDOWN_RETURN && (state[1] == SLIDESHOW || state[2] == SLIDESHOW)) {
+    kept = state[0] && (state[1] == SLIDESHOW || state[2] == SLIDESHOW);
+    // A resume restarts the clock of the screen up now
+    if (!started && state[0] && (id == RESUME || (kept && !holdUntil))) holdUntil = listEnd();
+    if (id == SET_LOADING && kept && from != SHUTDOWN_RETURN) {
         skip = 1; note = " KEPT THE PAINTINGS";
     } else if (id == SHUTDOWN && (from == LOAD_END_RETURN || from == BOOT_LOAD_RETURN) && state[0]) {
         deferred = 1; skip = 1; note = " PUT OFF UNTIL THE GAME FADES IN";
-        if (from == BOOT_LOAD_RETURN) holdStart = 1;
     } else if (id == SHUTDOWN) {
         deferred = 0;
-    } else if (id == SET_FUNCTION && deferred && state[3] != SLIDESHOW) {
-        char buf[120], *p = buf;
-        DWORD up = GetTickCount() - slideshowSince;
-        deferred = 0;
-        if (holdStart && up < HOLD_MS) {
-            p = stamp(p); p = put(p, " paintings up for "); p = dec(p, up, 1);
-            p = put(p, " ms, holding the fade-in for "); p = dec(p, HOLD_MS - up, 1); p = put(p, " ms\r\n");
-            while (__sync_lock_test_and_set(&lock, 1)) ;
-            logLine(buf, p);
-            __sync_lock_release(&lock);
-            p = buf;
-            Sleep(HOLD_MS - up);
+        stopTune();
+    } else if (id == STOP_TUNE && from == STOP_TUNE_RETURN && kept) {
+        long left = (long)(holdUntil - FADE_IN_SHARE - GetTickCount());
+        if (!started && holdUntil && left > 0) {
+            report("holding the load with the music on", left);
+            while ((long)(holdUntil - FADE_IN_SHARE - GetTickCount()) > 0) {
+                ((void (*)(void))game(LOAD_TICK))();
+                Sleep(10);
+            }
         }
-        holdStart = 0;
-        p = stamp(p); p = put(p, " running the loading screen shutdown that was put off\r\n");
-        while (__sync_lock_test_and_set(&lock, 1)) ;
-        logLine(buf, p);
-        __sync_lock_release(&lock);
+        tuneDeferred = 1; skip = 1; note = " PUT OFF UNTIL THE GAME FADES IN";
+    } else if (id == SET_FUNCTION && deferred && state[3] != SLIDESHOW) {
+        long left = (long)(holdUntil - GetTickCount());
+        deferred = 0;
+        if (!started && holdUntil && left > 0) {
+            report("holding the fade-in", left);
+            Sleep(left);
+        }
+        started = 1;
+        report("running the loading screen shutdown that was put off", -1);
         ((void (__fastcall *)(int))game(SHUTDOWN_FUNCTION))(0);
+        stopTune();
         state[0] = *(BYTE *)game(LOADSCREEN_SHOWN);
         state[1] = shown(rt[0xFE0 / 4]);
         state[2] = shown(rt[0xFD0 / 4]);
@@ -167,7 +210,8 @@ static const char *install(int i) {
     s[k++] = 0x9D; s[k++] = 0x61;                                    // popfd, popad
     memcpy(s + k, site, n); k += n;
     s[k++] = 0xE9; *(DWORD *)(s + k) = (DWORD)(site + n) - (DWORD)(s + k + 4); k += 4;
-    s[k++] = 0x9D; s[k++] = 0x61; s[k++] = 0xC3;                     // skip: popfd, popad, ret
+    s[k++] = 0x9D; s[k++] = 0x61;                                    // skip: popfd, popad, ret
+    if (sites[i].pop) { s[k++] = 0xC2; s[k++] = sites[i].pop; s[k++] = 0; } else s[k++] = 0xC3;
     VirtualProtect(s, sizeof stubs[i], 0x40, &old);
     VirtualProtect(site, n, 0x40, &old);
     site[0] = 0xE9; *(DWORD *)(site + 1) = (DWORD)s - (DWORD)(site + 5);

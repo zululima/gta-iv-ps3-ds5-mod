@@ -55,6 +55,11 @@ def rewrite(src, dst, textures, flags=FLAGS):
             block.append(line)
             if line.strip() == '[END]':
                 in_block = False
+                if any(l.strip() in ('Flag : LEGAL', 'Flag : LEGAL2') for l in block):
+                    while out and not re.match(r'# \d+ - Legal Screen', out[-1]):
+                        out.pop()
+                    del out[-2:]
+                    continue
                 main = any(re.match(r'Texture 1 : \d+_\d', l) for l in block)
                 if not main:
                     out.extend(block)
@@ -80,7 +85,9 @@ def rewrite(src, dst, textures, flags=FLAGS):
 # shotgun, car with the police car behind it. The PS3 texture file holds the first, third and fourth
 # in slots 6_1, 4_1 and 5_1; add-paintings.py puts the other three into 3_1, 7_1 and 9_1, which
 # otherwise repeat 1_1, 6_1 and 8_1. In-game loads start at the second, since the boot shows the
-# first, and end the in-game loop on the last screen as the PC list does.
+# first, and end the in-game loop on the last screen as the PC list does. The boot list loses the
+# PC's two legal text screens, which the PS3 capture does not show, and keeps the Rockstar Games,
+# Rockstar North and GTA IV logos before the paintings, which FusionFix shows with SkipIntro = 0.
 SIX = ['6_1', '3_1', '4_1', '5_1', '7_1', '9_1']
 out_num = []
 rewrite(sys.argv[1], sys.argv[2], SIX)

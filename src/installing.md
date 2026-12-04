@@ -78,8 +78,14 @@ existing `.orig` copy is the game's original, so it is kept.
   `src/loading-screens/console-dat.py` writes
   `common/data/loadingscreens_pc.dat` and
   `common/data/loadingscreens_ingame_pc.dat` from their `.orig` copies, one
-  painting per screen in the order the PS3 shows them. Its arguments are the
-  original and the new file of each list, in that order.
+  painting per screen in the order the PS3 shows them, with the Rockstar
+  Games, Rockstar North and GTA IV logos before them at the start and without
+  the PC's two legal text screens. Its arguments are the original and the new
+  file of each list, in that order.
+- **FusionFix.** `SkipIntro = 0` in `plugins/GTAIV.EFLC.FusionFix.cfg` lets
+  the game show those logos, about 11 seconds, which FusionFix otherwise
+  skips. The Steam overlay's notification and the Rockstar Games overlay's
+  sign-in notification come and go during them, before the first painting.
 - **Proper Cover and Drive-by.** Where `plugins/ProperCoverandDrive-By.ini`
   exists, `Enable=0` in its `[DriveBy]` section turns off its GTA V style
   drive-bys, so L1 fires at once as on the PS3.

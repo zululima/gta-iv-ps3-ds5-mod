@@ -11,7 +11,7 @@ drive-by controls.
 
 | Part | What it does |
 | --- | --- |
-| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds. The start of the game waits until all six have shown once, about 48 seconds, as the PS3 showed them for 52 to 98 seconds while it loaded. |
+| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds, and the loading music plays until they go, then fades out. The game starts with the Rockstar Games, Rockstar North and GTA IV logos, as the PS3 does, so the Steam and Rockstar overlay notifications have come and gone before the first painting. It then waits until all six paintings have shown once, about 60 seconds from the first logo, as a PS3 capture shows them for 52 seconds while it loads a save. |
 | Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
 | Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
@@ -40,8 +40,9 @@ changes and how to remove it, for you or a coding agent such as Claude Code.
 ## How it works
 
 - `src/plugins/console-loading` hooks the game's loading screen functions and
-  puts off the shutdown of the paintings until the game fades in. It checks
-  the bytes it patches and leaves other versions of the game alone.
+  puts off the shutdown of the paintings, and the stop of the loading music,
+  until the game fades in. It checks the bytes it patches and leaves other
+  versions of the game alone.
 - `src/plugins/ps3-rumble` wraps `XInputSetState`, which the game looks up at
   run time, and rounds each rumble call to what the DualShock 3 can do. It
   also logs, with the time, what the controller gives the game, and each
@@ -53,8 +54,9 @@ changes and how to remove it, for you or a coding agent such as Claude Code.
   writes them to the DualSense. `gta-iv-triggers test 01 28 80` tries one
   effect on both triggers.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
-  show one painting per screen, in the PS3's order, and `add-paintings.py`
-  beside it puts the three paintings the PS3 texture file lacks into it.
+  show the logos, then one painting per screen in the PS3's order, and
+  `add-paintings.py` beside it puts the three paintings the PS3 texture file
+  lacks into it.
 
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
