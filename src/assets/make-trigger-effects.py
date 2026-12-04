@@ -98,15 +98,18 @@ def b_level(gap, base, t):
 def static():
     p = [f'<rect width="{W}" height="{H}" fill="{BG}"/>',
          text(40, 52, "How R2 pushes back, per weapon", 30, bold=True),
-         text(40, 84, "Every effect runs at the DualSense's lightest level: resistance at force 0, "
-              "pulses at vibration strength 1.", 17, TEXT2)]
+         text(40, 84, "R2's own spring always pushes back. The effects add the lightest level on top: "
+              "force 0, vibration strength 1.", 17, TEXT2)]
     lx = 40
+    p.append(line(lx, 129, lx + 34, 129, BASE, 2))
+    p.append(text(lx + 44, 128, "R2's own spring only", 16, TEXT2))
+    lx += 230
     p.append(bar(lx, lx + 34, 112, 130))
-    p.append(text(lx + 44, 128, "Light resistance", 16, TEXT2))
-    lx += 210
+    p.append(text(lx + 44, 128, "Light resistance on top", 16, TEXT2))
+    lx += 250
     p.append(line(lx + 10, 110, lx + 10, 130, TEXT, 2.5))
     p.append(text(lx + 24, 128, "Click: the resistance gives way", 16, TEXT2))
-    lx += 310
+    lx += 300
     p.append(f'<polyline points="{" ".join(f"{lx + 34 * i / 16:.1f},{121 - 8 * math.sin(2 * math.pi * i / 16):.1f}" for i in range(17))}" '
              f'fill="none" stroke="{PULSE}" stroke-width="2.5"/>')
     p.append(text(lx + 44, 128, "Pulse, one per bullet", 16, TEXT2))
@@ -124,7 +127,7 @@ def static():
                       else f"from {pct(s)}%, until the first bullet", 15, TEXT2))
         p.append(line(X0, a_base(i), X1, a_base(i), BASE, 2))
 
-    p.append(text(40, 572, "Holding R2 on an automatic gun: free, with one pulse per bullet", 20, bold=True))
+    p.append(text(40, 572, "Holding R2 on an automatic gun: spring only, with one pulse per bullet", 20, bold=True))
     p.append(text(40, 598, "Shown 10 times slower. The light resistance comes back 400 ms after the last bullet.",
                   15, TEXT2))
     last = YB + len(AUTOS) * ROW
@@ -138,8 +141,8 @@ def static():
         p.append(text(40, top + 45, f"{2000 // gap} Hz for {gap // 2} ms, every {gap} ms", 15, TEXT2))
         p.append(line(X0, b_base(i), X1, b_base(i), BASE, 2))
 
-    p.append(text(40, 866, "Free: unarmed, melee weapons, grenades, molotovs, an empty clip, vehicles, menus and cutscenes. "
-                  "L2 is always free.", 15, TEXT2))
+    p.append(text(40, 866, "Spring only: unarmed, melee weapons, grenades, molotovs, an empty clip, vehicles, menus, "
+                  "cutscenes, and L2 always.", 15, TEXT2))
     return "".join(p)
 
 
