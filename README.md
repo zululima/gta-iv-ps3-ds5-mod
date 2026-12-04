@@ -18,6 +18,11 @@ drive-by controls.
 | Quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
 | Screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
 
+How R2 pushes back for each weapon, drawn from the effects
+`src/plugins/ps5-triggers` sends:
+
+![R2 pressed in from 0 to 100 percent: pistols resist from 38 percent and click at 56, shotguns from 31 to 63, sniper rifles from 44 to 69, the rocket launcher from 56 to 82, and automatic guns resist from 16 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
+
 ## Requirements
 
 - GTA IV: The Complete Edition 1.2.0.59 on Steam, run with Proton.
