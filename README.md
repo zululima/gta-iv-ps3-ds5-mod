@@ -23,7 +23,8 @@ the trigger's own motor on an Xbox One or Series pad.
 To install it, paste this into Claude Code:
 
 ```text
-clone https://github.com/zululima/gta-iv-ps3-ds5-mod into ~/Projects and install it as its src/installing.md says
+clone https://github.com/zululima/gta-iv-ps3-ds5-mod into ~/Projects
+and install it as its src/installing.md says
 ```
 
 [src/installing.md](src/installing.md) says what the mod puts where, what it
