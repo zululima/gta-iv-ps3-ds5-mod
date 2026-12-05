@@ -13,9 +13,21 @@ X0, X1 = 360, 1150
 LEVEL, AMP = 24, 16
 FRAME = 40
 
-# Trigger positions run 0 to 255 over R2's travel, as the effects in weapon() of ps5-triggers.c take them.
-CLICKS = [("Pistols", 0x60, 0x90), ("Shotguns", 0x50, 0xA0), ("Sniper rifles", 0x70, 0xB0),
-          ("Rocket launcher", 0x90, 0xD0), ("Automatic guns", 0x28, None)]
+# Effect positions as weapon() of ps5-triggers.c sends them, and the R2 reading (0 to 255) at which a
+# test in the game saw each section end give way. Positions below 0x90 are placed on a line from 0.
+MEASURED = [(0, 0), (0x90, 171), (0xA0, 205), (0xB0, 225), (255, 255)]
+FIRE = 232
+EFFECTS = [("Pistols", 0x60, 0x90), ("Shotguns", 0x50, 0xA0), ("Sniper rifles", 0x70, 0xB0),
+           ("Rocket launcher", 0x90, 0xB0), ("Automatic guns", 0x28, None)]
+
+
+def r2(p):
+    for (a, ra), (b, rb) in zip(MEASURED, MEASURED[1:]):
+        if p <= b:
+            return ra + (rb - ra) * (p - a) / (b - a)
+
+
+CLICKS = [(n, r2(s), r2(e) if e else None) for n, s, e in EFFECTS]
 # shotGap() of ps5-triggers.c: each bullet pulses R2 at 2000/gap Hz for gap/2 ms.
 AUTOS = [("Submachine guns", 66), ("Assault rifles", 133), ("Flamethrower, minigun", 36)]
 T0, T1 = -60, 400
@@ -120,11 +132,16 @@ def static():
         p.append(line(xa(q), YA, xa(q), last, GRID, 1))
         p.append(text(xa(q), last + 22, f"{pct(q)}%", 15, MUTED, anchor="middle"))
     p.append(text(40, last + 22, "R2 pressed in", 15, MUTED))
+    fire_end = a_base(len(CLICKS) - 2) + 6
+    p.append(line(xa(FIRE), YA, xa(FIRE), fire_end, TEXT, 2, ' stroke-dasharray="5 5"'))
+    p.append(text(xa(FIRE), last + 22, "game fires", 15, TEXT, True, "middle"))
+    p.append(text(40, last + 48, "Clicks and where the game fires measured in GTA IV; "
+                  "where each resistance starts is placed between them.", 15, MUTED))
     for i, (name, s, e) in enumerate(CLICKS):
         top = YA + i * ROW
         p.append(text(40, top + 24, name, 18))
-        p.append(text(40, top + 45, f"resists from {pct(s)}%, clicks at {pct(e)}%" if e
-                      else f"from {pct(s)}%, until the first bullet", 15, TEXT2))
+        p.append(text(40, top + 45, f"resists from about {pct(s)}%, clicks at {pct(e)}%" if e
+                      else f"from about {pct(s)}%, until the first bullet", 15, TEXT2))
         p.append(line(X0, a_base(i), X1, a_base(i), BASE, 2))
 
     p.append(text(40, 572, "Holding R2 on an automatic gun: spring only, with one pulse per bullet", 20, bold=True))

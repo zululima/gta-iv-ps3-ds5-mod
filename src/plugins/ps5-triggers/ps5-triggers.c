@@ -109,7 +109,10 @@ static DWORD shotGap(DWORD w) {
     return 0;
 }
 
-// L2, which aims, has no effect, and neither has R2 for a thrown weapon.
+// L2, which aims, has no effect, and neither has R2 for a thrown weapon. The game fires once R2
+// reads about 232 of 255, and a click section ends before that: section end 0x90 gives way at
+// about R2 171, 0xA0 at 205 and 0xB0 at 225, and the trigger snaps on past 232, so the click
+// fires the gun.
 static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
     DWORD gap = shotGap(w);
     if (w == 4 || w == 5) { e->name = "thrown weapon"; return; }
@@ -121,7 +124,7 @@ static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
         e->name = w < 14 ? "submachine gun" : w < 16 ? "assault rifle" : "flamethrower or minigun";
     }
     else if (w == 16 || w == 17) { SECTION(e->right, 0x70, 0xB0, LIGHT); e->name = "sniper rifle"; }
-    else if (w == 18) { SECTION(e->right, 0x90, 0xD0, LIGHT); e->name = "rocket launcher"; }
+    else if (w == 18) { SECTION(e->right, 0x90, 0xB0, LIGHT); e->name = "rocket launcher"; }
     else if (w > 20) { SECTION(e->right, 0x60, 0x90, LIGHT); e->name = "weapon id over 20"; }
     else { e->name = "unarmed or melee"; return; }
     if (!clip) { OFF(e->right); e->name = "empty clip"; }

@@ -13,7 +13,7 @@ drive-by controls.
 | --- | --- |
 | Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds, and the loading music plays until they go, then fades out. The game starts with the Rockstar Games, Rockstar North and GTA IV logos, as the PS3 does, so the Steam and Rockstar overlay notifications have come and gone before the first painting. It then waits until all six paintings have shown once, about 60 seconds from the first logo, as a PS3 capture shows them for 52 seconds while it loads a save. |
 | Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
-| Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
+| Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher, before the point where the game fires, so the click fires the gun. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
 | Quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
 | Screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
@@ -21,7 +21,7 @@ drive-by controls.
 How R2 pushes back for each weapon, drawn from the effects
 `src/plugins/ps5-triggers` sends:
 
-![R2's own spring pushes back all the way, and the effects add light resistance on top. R2 pressed in from 0 to 100 percent: pistols resist from 38 percent and click at 56, shotguns from 31 to 63, sniper rifles from 44 to 69, the rocket launcher from 56 to 82, and automatic guns resist from 16 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
+![R2's own spring pushes back all the way, and the effects add light resistance on top. R2 pressed in from 0 to 100 percent: pistols resist from about 45 percent and click at 67, shotguns from about 37 to 80, sniper rifles from about 52 to 88, the rocket launcher from about 67 to 88, and the game fires at 91. Automatic guns resist from about 19 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
 
 ## Requirements
 
