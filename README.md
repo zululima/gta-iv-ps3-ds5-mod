@@ -21,7 +21,7 @@ drive-by controls.
 How R2 pushes back for each weapon, drawn from the effects
 `src/plugins/ps5-triggers` sends:
 
-![R2's own spring pushes back all the way, and the effects add light resistance on top. R2 pressed in from 0 to 100 percent: pistols resist from about 45 percent and click at 67, shotguns from about 37 to 80, sniper rifles from about 52 to 88, the rocket launcher from about 67 to 88, and the game fires at 91. Automatic guns resist from about 19 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
+![R2's own spring pushes back all the way, and the effects add light resistance on top. R2 pressed in from 0 to 100 percent: pistols resist from about 45 percent and click at 67, shotguns from about 37 to 80, sniper rifles from about 52 to 88, the rocket launcher from about 80 to 88, and the game fires at 91. Automatic guns resist from about 19 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
 
 ## Requirements
 

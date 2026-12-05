@@ -18,7 +18,7 @@ FRAME = 40
 MEASURED = [(0, 0), (0x90, 171), (0xA0, 205), (0xB0, 225), (255, 255)]
 FIRE = 232
 EFFECTS = [("Pistols", 0x60, 0x90), ("Shotguns", 0x50, 0xA0), ("Sniper rifles", 0x70, 0xB0),
-           ("Rocket launcher", 0x90, 0xB0), ("Automatic guns", 0x28, None)]
+           ("Rocket launcher", 0xA0, 0xB0), ("Automatic guns", 0x28, None)]
 
 
 def r2(p):

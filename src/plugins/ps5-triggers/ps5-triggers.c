@@ -124,7 +124,7 @@ static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
         e->name = w < 14 ? "submachine gun" : w < 16 ? "assault rifle" : "flamethrower or minigun";
     }
     else if (w == 16 || w == 17) { SECTION(e->right, 0x70, 0xB0, LIGHT); e->name = "sniper rifle"; }
-    else if (w == 18) { SECTION(e->right, 0x90, 0xB0, LIGHT); e->name = "rocket launcher"; }
+    else if (w == 18) { SECTION(e->right, 0xA0, 0xB0, LIGHT); e->name = "rocket launcher"; }
     else if (w > 20) { SECTION(e->right, 0x60, 0x90, LIGHT); e->name = "weapon id over 20"; }
     else { e->name = "unarmed or melee"; return; }
     if (!clip) { OFF(e->right); e->name = "empty clip"; }
