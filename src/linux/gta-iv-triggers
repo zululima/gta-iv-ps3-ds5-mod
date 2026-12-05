@@ -1,23 +1,39 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Sets the DualSense's adaptive triggers from what GTA IV's ps5-triggers.asi plugin sends.
+"""Sets the DualSense's adaptive triggers from what GTA IV's ps5-triggers.asi plugin sends, and
+buzzes RT's own motor on Xbox One and Series pads.
 
 systemd starts it from gta-iv-triggers.socket at the first datagram to 127.0.0.1:47612. A datagram
-is b"GT4T" and 22 bytes: the right trigger's effect (mode and 10 parameters), then the left one's.
-With no datagram for 2 s the triggers go back to off, and after 2 minutes the program exits.
+is b"GT4T" and 22 bytes: the right trigger's effect (mode and 10 parameters), then the left one's,
+and from newer plugins a 23rd byte that counts the shots of single-shot guns. With no datagram for
+2 s the triggers go back to off, and after 2 minutes the program exits.
+
+An Xbox pad needs xone with src/xone/trigger-rumble.patch, whose trigger_rumble file sets the
+trigger motors. RT buzzes for each single shot and while an automatic gun's pulse is on, on each pad
+whose RT is pressed, so that of several players only the one who fired feels it, or on every pad
+when RT is already up again on all of them.
+
 Run by hand with an effect, such as `gta-iv-triggers test 01 28 80`, it sets that effect on both
-triggers, prints what the controller reports, and turns them off again.
+DualSense triggers, prints what the controller reports, and turns them off again.
+`gta-iv-triggers xbox 25 80 3 500` buzzes RT on every Xbox pad 3 times, at 25 of 100 for 80 ms
+with 500 ms between, the defaults for what it leaves out.
 """
+import fcntl
 import glob
 import os
 import socket
+import struct
 import sys
 import time
 import zlib
 
 PORT = 47612
 OFF = bytes([0x05] + [0] * 10)
+VIBRATE = 0x06
 DUALSENSE = ("0000054C:00000CE6", "0000054C:00000DF2")
+XBOX_STRENGTH = 25  # of 100
+XBOX_SHOT_MS = 80
+EVIOCGABS_RZ = (2 << 30) | (24 << 16) | (ord("E") << 8) | (0x40 + 0x05)
 
 
 def find():
@@ -86,30 +102,103 @@ class Pad:
         return "%02x %02x" % (data[42], data[43])
 
 
+class Xbox:
+    def __init__(self):
+        self.on = set()
+
+    @staticmethod
+    def pads():
+        return [f for f in sorted(glob.glob("/sys/bus/xone-gip/devices/*/trigger_rumble"))
+                if os.access(f, os.W_OK)]
+
+    @staticmethod
+    def rt(pad):
+        """How far RT is pressed, 0 to 1, or None when its input device cannot be read."""
+        for node in glob.glob(os.path.dirname(pad) + "/input/input*/event*"):
+            try:
+                fd = os.open("/dev/input/" + os.path.basename(node), os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                return None
+            try:
+                value, low, high = struct.unpack("6i", fcntl.ioctl(fd, EVIOCGABS_RZ, bytes(24)))[:3]
+            except OSError:
+                return None
+            finally:
+                os.close(fd)
+            return (value - low) / max(1, high - low)
+        return None
+
+    @staticmethod
+    def write(pad, strength):
+        try:
+            fd = os.open(pad, os.O_WRONLY)
+            try:
+                os.write(fd, b"0 %d" % strength)
+            finally:
+                os.close(fd)
+        except OSError:
+            pass
+
+    def buzz(self, strength, every=False):
+        if not strength:
+            for pad in self.on:
+                self.write(pad, 0)
+            self.on.clear()
+            return
+        pads = self.pads()
+        held = [p for p in pads if (self.rt(p) or 0) > 0.25]
+        for pad in pads if every or not held else held:
+            self.write(pad, strength)
+            self.on.add(pad)
+
+
 def serve():
     if os.environ.get("LISTEN_FDS") == "1":
         sock = socket.socket(fileno=3)
     else:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.bind(("127.0.0.1", PORT))
-    sock.settimeout(2)
     pad = Pad()
+    xbox = Xbox()
     current = None
-    idle = 0
-    while idle < 120:
+    shots = None
+    pulse = False  # an automatic gun's pulse is on
+    until = 0.0  # when a single shot's buzz ends
+    heard = time.monotonic()
+    while time.monotonic() - heard < 120:
+        now = time.monotonic()
+        sock.settimeout(min(2, until - now) if until > now else 2)
         try:
             data = sock.recv(64)
         except socket.timeout:
-            idle += 2
-            if current != OFF * 2 and pad.send(OFF, OFF):
-                current = OFF * 2
+            now = time.monotonic()
+            if until and now >= until:
+                until = 0.0
+                if not pulse:
+                    xbox.buzz(0)
+            if now - heard >= 2:
+                if current != OFF * 2 and pad.send(OFF, OFF):
+                    current = OFF * 2
+                if pulse:
+                    pulse = False
+                    xbox.buzz(0)
             continue
-        idle = 0
-        if len(data) != 26 or data[:4] != b"GT4T":
+        if len(data) not in (26, 27) or data[:4] != b"GT4T":
             continue
-        if data[4:] != current and pad.send(data[4:15], data[15:26]):
-            current = data[4:]
+        heard = time.monotonic()
+        if data[4:26] != current and pad.send(data[4:15], data[15:26]):
+            current = data[4:26]
+        if (data[4] == VIBRATE) != pulse:
+            pulse = not pulse
+            if pulse or not until:
+                xbox.buzz(XBOX_STRENGTH if pulse else 0)
+        if len(data) == 27:
+            if shots is not None and data[26] != shots:
+                until = heard + XBOX_SHOT_MS / 1000
+                xbox.buzz(XBOX_STRENGTH)
+            shots = data[26]
     pad.send(OFF, OFF)
+    xbox.buzz(0)
 
 
 def test(args):
@@ -126,8 +215,25 @@ def test(args):
     print("after off:", pad.effects())
 
 
+def test_xbox(args):
+    strength, ms, count, gap = (list(map(int, args)) + [XBOX_STRENGTH, XBOX_SHOT_MS, 3, 500][len(args):])[:4]
+    xbox = Xbox()
+    pads = xbox.pads()
+    if not pads:
+        sys.exit("no Xbox pad with a writable trigger_rumble file found")
+    for p in pads:
+        print(os.path.dirname(p), "RT pressed:", xbox.rt(p))
+    for _ in range(count):
+        xbox.buzz(strength, every=True)
+        time.sleep(ms / 1000)
+        xbox.buzz(0)
+        time.sleep(gap / 1000)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "test":
         test(sys.argv[2:])
+    elif len(sys.argv) > 1 and sys.argv[1] == "xbox":
+        test_xbox(sys.argv[2:])
     else:
         serve()

@@ -22,6 +22,8 @@ without it, the game loads none of the plugins below.
 | The trigger service | `~/.local/bin/gta-iv-triggers`, mode 755 | `src/linux/gta-iv-triggers` |
 | Its systemd units | `~/.config/systemd/user/gta-iv-triggers.socket` and `.service`, with the socket enabled and started | `src/linux/` |
 | The window rule, on KDE Plasma | the group `gta-iv-ps3-ds5-mod` of `~/.config/kwinrulesrc` | the keys below |
+| For Xbox pads: the trigger patch | xone's source, before xone builds | `src/xone/trigger-rumble.patch`, applied with `patch -p1` in xone 0.5.8's source folder |
+| Its udev rule | `/etc/udev/rules.d/60-xone-trigger-rumble.rules` | the line below |
 
 A plugin is replaced by copying the new file next to the old one under another
 name and moving it over the old file, so a file the game holds is never
@@ -45,6 +47,18 @@ The primary screen is the enabled output with the lowest `priority` in
 screens. KWin opens a new window on the screen that has focus and reads a
 screen rule only when a window moves, so the position rule is what puts
 gamescope on the primary screen; the screen rule keeps it there.
+
+The patch gives each pad under xone a `trigger_rumble` file, which only root
+can write. The udev rule lets the trigger service, which runs as the user,
+write it, for each pad that connects after `udevadm control --reload`:
+
+```text
+ACTION=="bind", SUBSYSTEM=="xone-gip", DRIVER=="xone-gip-gamepad", RUN+="/usr/bin/chmod 0666 /sys%p/trigger_rumble"
+```
+
+xone takes Xbox One and Series pads over from the kernel's xpad driver, and
+its own install turns xpad off, which leaves Xbox 360 pads without a driver,
+as [xone's README](https://github.com/dlundqvist/xone) says.
 
 ## What changes in the game folder
 
@@ -119,9 +133,13 @@ Two settings are made by hand:
   then reconfigure KWin. KWin 6.8 reads every group of `kwinrulesrc` as a
   rule, so a rule goes only when its keys do.
 - Clear GTA IV's launch options in Steam.
+- For Xbox pads, delete the udev rule and build xone again without the patch.
 
 ## Checking it
 
 Each plugin writes a `.log` file beside itself in `plugins`.
-`gta-iv-triggers test 01 28 80` sets one effect on both triggers, prints what
-the controller reports and turns it off again.
+`gta-iv-triggers test 01 28 80` sets one effect on both DualSense triggers,
+prints what the controller reports and turns it off again.
+`gta-iv-triggers xbox 25 80` buzzes RT three times at 25 of 100 for 80 ms on
+every Xbox pad whose `trigger_rumble` file it can write, and says so when it
+finds none.

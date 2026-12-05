@@ -2,8 +2,8 @@
 // GTA IV plugin: adaptive trigger effects for the DualSense's guns, in the manner of PS5 games.
 // After each CGame::Process (the call at 0x5c2a41 in 1.2.0.59) it reads the player's state through
 // the game's script natives and sends the two trigger effects to gta-iv-triggers on Linux, a UDP
-// datagram to 127.0.0.1:47612, when they change and every 500 ms. Each change goes to
-// ps5-triggers.log beside the plugin.
+// datagram to 127.0.0.1:47612, when they change, at each shot of a gun with a click and every
+// 500 ms. Each change goes to ps5-triggers.log beside the plugin.
 
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
@@ -87,7 +87,7 @@ static DWORD call(int id, int argc, DWORD a, DWORD b, DWORD c) {
 }
 #define YES(id, a) ((BYTE)call(id, 1, a, 0, 0))
 
-typedef struct { BYTE right[11], left[11]; const char *name; } Effects;
+typedef struct { BYTE right[11], left[11]; BYTE shots; const char *name; } Effects;
 
 static void set(BYTE *t, BYTE mode, BYTE a, BYTE b, BYTE c) { memset(t, 0, 11); t[0] = mode; t[1] = a; t[2] = b; t[3] = c; }
 #define OFF(t) set(t, 0x05, 0, 0, 0)
@@ -139,6 +139,11 @@ static void weapon(Effects *e, DWORD w, DWORD clip, int firing, int pulse) {
 
 static int needsClip(DWORD w) { return w >= 7 && w != PHONE; }
 
+// The guns with a click, whose shots the datagram counts for an Xbox pad's RT motor.
+static int singleShot(DWORD w) {
+    return w == 7 || w == 9 || w == 10 || w == 11 || w == 16 || w == 17 || w == 18 || (w > 20 && w != PHONE);
+}
+
 static DWORD shownWeapon = (DWORD)-1;
 
 static void logBurst(DWORD bullets, DWORD ms) {
@@ -149,8 +154,10 @@ static void logBurst(DWORD bullets, DWORD ms) {
 
 static void readState(Effects *e, const Effects *keep) {
     static DWORD clipWeapon = (DWORD)-1, lastClip, bulletAt, burstAt, bullets, changedAt;
+    static BYTE shots;
     DWORD player, ped = 0, w = 0, clip = 0, now = GetTickCount();
     OFF(e->right); OFF(e->left);
+    e->shots = shots;
     if (bullets && now - bulletAt > 400) { logBurst(bullets, bulletAt - burstAt); bullets = 0; }
     player = call(CONVERT_INT_TO_PLAYERINDEX, 1, call(GET_PLAYER_ID, 0, 0, 0, 0), 0, 0);
     if (!YES(IS_PLAYER_PLAYING, player)) { e->name = "off: not playing"; return; }
@@ -173,6 +180,7 @@ static void readState(Effects *e, const Effects *keep) {
         if (!bullets) burstAt = now;
         bullets += lastClip - clip;
         bulletAt = now;
+        if (singleShot(w)) e->shots = shots += (BYTE)(lastClip - clip);
     }
     clipWeapon = w; lastClip = clip;
     if (w == PHONE || now - changedAt < SETTLE || (needsClip(w) && !clip && now - changedAt < DRAW)) {
@@ -188,7 +196,7 @@ static void frame(void) {
     static DWORD sent;
     static int ready;
     Effects now;
-    char packet[26];
+    char packet[27];
     int i;
     gameProcess();
     if (!ready) {
@@ -202,12 +210,13 @@ static void frame(void) {
     if (sock == (DWORD)-1) return;
     readState(&now, &last);
     for (i = 0; i < 11 && now.right[i] == last.right[i] && now.left[i] == last.left[i]; i++) ;
-    if (i == 11 && GetTickCount() - sent < 500) return;
+    if (i == 11 && now.shots == last.shots && GetTickCount() - sent < 500) return;
     if (now.name != last.name) logText(now.name);
     memcpy(packet, "GT4T", 4);
     memcpy(packet + 4, now.right, 11);
     memcpy(packet + 15, now.left, 11);
-    sendto(sock, packet, 26, 0, &service, sizeof service);
+    packet[26] = (char)now.shots;
+    sendto(sock, packet, 27, 0, &service, sizeof service);
     sent = GetTickCount();
     last = now;
 }

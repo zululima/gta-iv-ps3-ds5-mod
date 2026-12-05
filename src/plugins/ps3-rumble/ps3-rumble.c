@@ -91,6 +91,7 @@ static DWORD __stdcall SetState(DWORD user, XINPUT_VIBRATION *v) {
     if ((v->left != lastRumble.left || v->right != lastRumble.right) && rumbleLines++ < 1500) {
         char line[80], *p = stamp(line);
         lastRumble = *v;
+        p = put2(p, "pad "); p = num(p, user); p = put2(p, " rumble ");
         p = num(p, v->left); *p++ = ' '; p = num(p, v->right); *p++ = ' '; *p++ = '>'; *p++ = ' ';
         p = num(p, ps3.left); *p++ = ' '; p = num(p, ps3.right);
         end(line, p);
@@ -202,7 +203,7 @@ BOOL __stdcall DllMain(HANDLE self, DWORD reason, void *reserved) {
         }
         put(hook() ? "waiting for the game to look up XInputSetState (small motor on or off, large motor in 256 steps)\r\n"
                    : "GetProcAddress not found in GTAIV.exe's imports: rumble left as the game sends it\r\n");
-        put("rumble lines: game sends large small > sent to the pad\r\n");
+        put("rumble lines: pad, then what the game sends, large small > sent to the pad\r\n");
         put("input lines, bits in hex: 1 up, 2 down, 4 left, 8 right, 10 options, 20 share, 40 L3, 80 R3,\r\n"
             "  100 L1, 200 R1, 1000 cross, 2000 circle, 4000 square, 8000 triangle, 10000 L2, 20000 R2,\r\n"
             "  40000 left stick, 80000 right stick\r\n");
