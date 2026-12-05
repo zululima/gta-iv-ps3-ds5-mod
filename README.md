@@ -1,24 +1,35 @@
 <p align="center">
-  <img src="src/assets/readme-banner.png" alt="gta-iv-ps3-ds5-mod: GTA IV on Linux, closer to the PS3 version, with DualSense adaptive triggers">
+  <img src="src/assets/readme-banner.png" alt="gta-iv-ps3-ds5-mod: GTA IV on Linux the PS3 way, plus trigger feedback on DualSense and Xbox pads">
 </p>
 
 # gta-iv-ps3-ds5-mod
 
-Makes Grand Theft Auto IV: The Complete Edition on Steam play more like the PS3
-version, on Linux with a DualSense controller: the PS3's loading screens and
-rumble, adaptive triggers in the manner of PS5 games, and the console's
-drive-by controls.
+Grand Theft Auto IV: The Complete Edition on Steam, on Linux, played the way
+the PS3 version plays: its loading screens, its rumble and its drive-by
+controls. On top of that, the right trigger gives each gun a feel of its own:
+adaptive triggers on a DualSense, in the manner of PS5 games, and a buzz from
+the trigger's own motor on an Xbox One or Series pad.
 
 | Part | What it does |
 | --- | --- |
-| Loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds, and the loading music plays until they go, then fades out. The game starts with the Rockstar Games, Rockstar North and GTA IV logos, as the PS3 does, so the Steam and Rockstar overlay notifications have come and gone before the first painting. It then waits until all six paintings have shown once, about 60 seconds from the first logo, as a PS3 capture shows them for 52 seconds while it loads a save. |
-| Rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
-| Adaptive triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher, before the point where the game fires, so the click fires the gun. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
-| Drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
-| Quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
-| Screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
+| PS3 loading screens | The six console paintings, one per screen in the order the PS3 shows them, stay up through the whole load of a new game, where the PC version shows a black "STARTING A NEW GAME..." screen for about 20 seconds, and the loading music plays until they go, then fades out. The game starts with the Rockstar Games, Rockstar North and GTA IV logos, as the PS3 does, so the Steam and Rockstar overlay notifications have come and gone before the first painting. It then waits until all six paintings have shown once, about 60 seconds from the first logo, as a PS3 capture shows them for 52 seconds while it loads a save. |
+| PS3 rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
+| PS3 drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
+| Plus: DualSense triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher, before the point where the game fires, so the click fires the gun. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
+| Plus: Xbox triggers | RT's own motor buzzes at 25 of 100: for 80 ms at each shot of a gun with a click, and for half the time between bullets of an automatic gun. It can only buzz, not push back. With several pads, only those whose RT is still held buzz, or all of them when none is. |
+| Fix: quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
+| Fix: screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
 
-How R2 pushes back for each weapon, drawn from the effects
+To install it, paste this into Claude Code:
+
+```text
+clone https://github.com/zululima/gta-iv-ps3-ds5-mod into ~/Projects and install it as its src/installing.md says
+```
+
+[src/installing.md](src/installing.md) says what the mod puts where, what it
+changes and how to remove it, for you or a coding agent such as Claude Code.
+
+How R2 pushes back on a DualSense for each weapon, drawn from the effects
 `src/plugins/ps5-triggers` sends:
 
 ![R2's own spring pushes back all the way, and the effects add light resistance on top. R2 pressed in from 0 to 100 percent: pistols resist from about 45 percent and click at 67, shotguns from about 37 to 80, sniper rifles from about 52 to 88, the rocket launcher from about 80 to 88, and the game fires at 91. Automatic guns resist from about 19 percent until the first bullet. Then, held down, an automatic gun leaves R2 free and pulses it once per bullet: submachine guns at 30 Hz for 33 ms every 66 ms, assault rifles at 15 Hz for 66 ms every 133 ms, the flamethrower and minigun at 55 Hz for 18 ms every 36 ms.](src/assets/trigger-effects.gif)
@@ -30,17 +41,20 @@ How R2 pushes back for each weapon, drawn from the effects
   [Gillian's GTA IV Modding Guide](https://gillian-guide.github.io/) installs.
   Tested with the guide's drag-and-drop archive.
 - gamescope.
-- For the triggers: a DualSense over USB or Bluetooth, Python 3, a systemd user
-  session and the udev rules of Steam's `steam-devices` package.
+- For the triggers: Python 3 and a systemd user session.
+  - A DualSense over USB or Bluetooth, with the udev rules of Steam's
+    `steam-devices` package.
+  - Or an Xbox One or Series pad under
+    [xone](https://github.com/dlundqvist/xone), the Linux driver for Xbox
+    pads, built with `src/xone/trigger-rumble.patch`.
 - clang, lld and llvm to build the plugins, the packages `clang`, `lld` and
   `llvm` on Arch Linux.
 - For the loading screens: Python 3 and Pillow, which writes the DXT1
   textures, the package `python-pillow` on Arch Linux. Tested with Pillow 13.0.
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
-
-[src/installing.md](src/installing.md) says what the mod puts where, what it
-changes and how to remove it, for you or a coding agent such as Claude Code.
+The Xbox buzz was tried with an Xbox Series X|S pad over USB under xone 0.5.8
+outside the game, and is not tested in the game yet.
 
 ## How it works
 
@@ -50,14 +64,20 @@ changes and how to remove it, for you or a coding agent such as Claude Code.
   versions of the game alone.
 - `src/plugins/ps3-rumble` wraps `XInputSetState`, which the game looks up at
   run time, and rounds each rumble call to what the DualShock 3 can do. It
-  also logs, with the time, what the controller gives the game, and each
-  stretch of 2 seconds or more in which the controller sent nothing new while
-  something on it was held.
+  also logs, with the time, which pad each rumble goes to, what the
+  controller gives the game, and each stretch of 2 seconds or more in which
+  the controller sent nothing new while something on it was held.
 - `src/plugins/ps5-triggers` reads the player's state through the game's
-  script functions after each frame and sends the trigger effects to
-  127.0.0.1:47612, where systemd starts `src/linux/gta-iv-triggers`, which
-  writes them to the DualSense. `gta-iv-triggers test 01 28 80` tries one
-  effect on both triggers.
+  script functions after each frame and sends the trigger effects, with a
+  count of the shots of guns with a click, to 127.0.0.1:47612, where systemd
+  starts `src/linux/gta-iv-triggers`. It writes the effects to the DualSense
+  and buzzes RT on Xbox pads. `gta-iv-triggers test 01 28 80` tries one
+  effect on both DualSense triggers, and `gta-iv-triggers xbox 25 80` buzzes
+  RT on every Xbox pad.
+- `src/xone/trigger-rumble.patch` gives each pad under xone a
+  `trigger_rumble` file that sets the two trigger motors, which Linux's
+  rumble interface has no channel for: xone, like the kernel's own xpad,
+  sends them 0 otherwise.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
   show the logos, then one painting per screen in the PS3's order, and
   `add-paintings.py` beside it puts the three paintings the PS3 texture file
@@ -66,7 +86,7 @@ changes and how to remove it, for you or a coding agent such as Claude Code.
 Each plugin writes a `.log` file beside itself in the game's `plugins`
 folder.
 
-## Why a trigger buzzes when its effect changes
+## Why a DualSense trigger buzzes when its effect changes
 
 Each adaptive trigger has a motor that moves a trigger stop, the part that
 pushes back on the trigger. Setting an effect moves the stop to where the

@@ -5,7 +5,7 @@ import subprocess, sys, pathlib
 
 out = pathlib.Path(sys.argv[1])
 FONT = "Noto Sans"
-CHIPS = ["PS3 loading screens", "PS3 rumble", "Adaptive triggers", "Console drive-bys"]
+CHIPS = ["PS3 loading", "PS3 rumble", "PS3 drive-bys", "DualSense triggers", "Xbox triggers"]
 
 
 def waves(w, h, n=7):
@@ -38,10 +38,12 @@ def trigger(cx, cy, s):
     return "\n".join(arcs + [body, shade, label])
 
 
-def chips(x, y, size, gap):
+def chips(x, y, size, gap, limit):
     parts, cx = [], x
     for c in CHIPS:
         w = len(c) * size * 0.56 + size * 1.4
+        if cx + w > limit:
+            cx, y = x, y + size * 2.4
         parts.append(f'<rect x="{cx:.0f}" y="{y:.0f}" width="{w:.0f}" height="{size*1.9:.0f}" rx="{size*0.95:.0f}" '
                      f'fill="#ffffff" fill-opacity="0.07" stroke="#9cc4ff" stroke-opacity="0.35"/>')
         parts.append(f'<text x="{cx + w/2:.0f}" y="{y + size*1.28:.0f}" font-family="{FONT}" font-size="{size:.0f}" '
@@ -50,7 +52,7 @@ def chips(x, y, size, gap):
     return "\n".join(parts)
 
 
-def card(w, h, title_size, sub_size, chip_size, tx, ty, trig, lines):
+def card(w, h, title_size, sub_size, chip_size, tx, ty, trig, lines, limit):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#07101f"/><stop offset="0.6" stop-color="#0c1d3d"/><stop offset="1" stop-color="#123a73"/>
@@ -60,7 +62,7 @@ def card(w, h, title_size, sub_size, chip_size, tx, ty, trig, lines):
 {trigger(*trig)}
 <text x="{tx}" y="{ty}" font-family="{FONT}" font-weight="700" font-size="{title_size}" fill="#ffffff">gta-iv-ps3-ds5-mod</text>
 {"".join(f'<text x="{tx+3}" y="{ty + sub_size*(1.7 + 1.45*i):.0f}" font-family="{FONT}" font-size="{sub_size}" fill="#c3d3ea">{l}</text>' for i, l in enumerate(lines))}
-{chips(tx, ty + sub_size*(1.7 + 1.45*len(lines)) + chip_size*0.6, chip_size, chip_size*0.8)}
+{chips(tx, ty + sub_size*(1.7 + 1.45*len(lines)) + chip_size*0.6, chip_size, chip_size*0.8, limit)}
 </svg>
 '''
 
@@ -71,6 +73,6 @@ def render(name, svg, scale):
 
 
 render("social-preview", card(1280, 640, 78, 30, 22, 80, 250, (1080, 300, 1.35),
-       ["GTA IV on Linux, closer to the PS3 version,", "with DualSense adaptive triggers"]), 1)
+       ["GTA IV on Linux the PS3 way, plus trigger", "feedback on DualSense and Xbox pads"], 860), 1)
 render("readme-banner", card(1280, 400, 64, 25, 20, 70, 165, (1160, 200, 0.85),
-       ["GTA IV on Linux, closer to the PS3 version, with DualSense adaptive triggers"]), 2)
+       ["GTA IV on Linux the PS3 way, plus trigger feedback on DualSense and Xbox pads"], 1020), 2)
