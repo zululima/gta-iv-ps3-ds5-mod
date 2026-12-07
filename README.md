@@ -20,15 +20,9 @@ the trigger's own motor on an Xbox One or Series pad.
 | Fix: quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
 | Fix: screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
 
-To install it, paste this into Claude Code:
-
-```text
-clone https://github.com/zululima/gta-iv-ps3-ds5-mod into ~/Projects
-and install it as its src/installing.md says
-```
-
-[src/installing.md](src/installing.md) says what the mod puts where, what it
-changes and how to remove it, for you or a coding agent such as Claude Code.
+To install it, follow [src/installing.md](src/installing.md): what the mod puts
+where, what it changes and how to remove it, for you or a coding agent such as
+Claude Code.
 
 How R2 pushes back on a DualSense for each weapon, drawn from the effects
 `src/plugins/ps5-triggers` sends:
