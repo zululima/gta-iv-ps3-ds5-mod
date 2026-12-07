@@ -18,6 +18,7 @@ the trigger's own motor on an Xbox One or Series pad.
 | Plus: DualSense triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher, before the point where the game fires, so the click fires the gun. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
 | Plus: Xbox triggers | RT's own motor buzzes at 25 of 100: for 80 ms at each shot of a gun with a click, and for half the time between bullets of an automatic gun. It can only buzz, not push back. With several pads, only those whose RT is still held buzz, or all of them when none is. |
 | Fix: quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
+| Fix: two pads | With two pads connected, the game sends all rumble to its first pad, whichever one you hold, and its phone ignores the D-pad. The game now sees one pad, the one last pressed, so rumble and the phone follow the pad in your hands. One player at a time. |
 | Fix: screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
 
 To install it, follow [src/installing.md](src/installing.md): what the mod puts
@@ -49,7 +50,8 @@ How R2 pushes back on a DualSense for each weapon, drawn from the effects
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 The Xbox buzz was tried with an Xbox Series X|S pad over USB under xone 0.5.8
-outside the game, and is not tested in the game yet.
+outside the game, and is not tested in the game yet. The two-pad fix has run
+against simulated pads, not yet in the game.
 
 ## How it works
 
@@ -59,9 +61,11 @@ outside the game, and is not tested in the game yet.
   versions of the game alone.
 - `src/plugins/ps3-rumble` wraps `XInputSetState`, which the game looks up at
   run time, and rounds each rumble call to what the DualShock 3 can do. It
-  also logs, with the time, which pad each rumble goes to, what the
-  controller gives the game, and each stretch of 2 seconds or more in which
-  the controller sent nothing new while something on it was held.
+  wraps `XInputGetState` too, so that with several pads the game sees only
+  the one last pressed, as its first pad. It logs, with the time, which pad
+  each rumble goes to, which pad the game has, what the controller gives the
+  game, and each stretch of 2 seconds or more in which the controller sent
+  nothing new while something on it was held.
 - `src/plugins/ps5-triggers` reads the player's state through the game's
   script functions after each frame and sends the trigger effects, with a
   count of the shots of guns with a click, to 127.0.0.1:47612, where systemd

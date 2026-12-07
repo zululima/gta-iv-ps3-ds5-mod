@@ -7,6 +7,9 @@
 // (buttons, L2 and R2 past the press threshold, sticks out of their dead zones) and each change of
 // its result, where 1167 means the game sees no pad. A pad whose packet number stays the same for
 // 2 s while something on it is held gets a line with its whole state, and another when it moves.
+// With two pads connected the game sent every rumble to its pad 0 while the player used pad 1, and
+// its phone ignored the D-pad of both, so the game sees one pad only: the one last pressed, as its
+// pad 0, with the others unplugged.
 
 typedef unsigned long DWORD;
 typedef unsigned short WORD;
@@ -37,7 +40,8 @@ static GetStateFn realGet;
 static GetProcFn realGetProc;
 static HANDLE logFile = (HANDLE)-1;
 static volatile long logged;
-static XINPUT_VIBRATION lastRumble;
+static XINPUT_VIBRATION lastRumble, sentRumble;
+static DWORD gamePad;   // the real pad the game sees as its pad 0
 static int rumbleLines;
 static DWORD lastResult[4] = { 2, 2, 2, 2 }, lastInput[4], lastPacket[4], packetAt[4], stalled[4];
 
@@ -85,18 +89,33 @@ static void end(char *line, char *p) {
 
 static DWORD __stdcall SetState(DWORD user, XINPUT_VIBRATION *v) {
     XINPUT_VIBRATION ps3;
-    if (!v) return real(user, v);
+    if (user > 3) return real(user, v);
+    if (user) return 1167;
+    if (!v) return real(gamePad, v);
     ps3.left = v->left & 0xFF00;
     ps3.right = v->right ? 0xFFFF : 0;
     if ((v->left != lastRumble.left || v->right != lastRumble.right) && rumbleLines++ < 1500) {
         char line[80], *p = stamp(line);
         lastRumble = *v;
-        p = put2(p, "pad "); p = num(p, user); p = put2(p, " rumble ");
+        p = put2(p, "pad "); p = num(p, gamePad); p = put2(p, " rumble ");
         p = num(p, v->left); *p++ = ' '; p = num(p, v->right); *p++ = ' '; *p++ = '>'; *p++ = ' ';
         p = num(p, ps3.left); *p++ = ' '; p = num(p, ps3.right);
         end(line, p);
     }
-    return real(user, &ps3);
+    sentRumble = ps3;
+    return real(gamePad, &ps3);
+}
+
+static void take(DWORD pad) {
+    XINPUT_VIBRATION off = { 0, 0 };
+    char line[80], *p = stamp(line);
+    if (real && (sentRumble.left || sentRumble.right)) {
+        real(gamePad, &off);
+        real(pad, &sentRumble);
+    }
+    gamePad = pad;
+    p = put2(p, "pad "); p = num(p, pad); p = put2(p, " is now the game's pad 0");
+    end(line, p);
 }
 
 static int outside(short v, short deadZone) { return v > deadZone || v < -deadZone; }
@@ -116,20 +135,20 @@ static void logState(DWORD user, const char *what, DWORD ms, XINPUT_STATE *s) {
     end(line, p);
 }
 
-static DWORD __stdcall GetState(DWORD user, XINPUT_STATE *s) {
+static DWORD watch(DWORD user, XINPUT_STATE *s) {
     DWORD r = realGet(user, s), input, now;
     char line[80], *p;
-    if (user > 3) return r;
     if (r != lastResult[user]) {
         lastResult[user] = r;
         p = stamp(line); p = put2(p, "pad "); p = num(p, user); p = put2(p, " read result "); p = num(p, r);
         end(line, p);
     }
-    if (r || !s) return r;
+    if (r) return r;
     input = s->buttons | (s->lt > 30 ? 0x10000 : 0) | (s->rt > 30 ? 0x20000 : 0)
           | (outside(s->lx, 7849) || outside(s->ly, 7849) ? 0x40000 : 0)
           | (outside(s->rx, 8689) || outside(s->ry, 8689) ? 0x80000 : 0);
     if (input != lastInput[user]) {
+        if ((input & ~lastInput[user]) && user != gamePad) take(user);
         lastInput[user] = input;
         p = stamp(line); p = put2(p, "pad "); p = num(p, user); p = put2(p, " input "); p = hex(p, input);
         end(line, p);
@@ -145,6 +164,19 @@ static DWORD __stdcall GetState(DWORD user, XINPUT_STATE *s) {
         logState(user, " sent the same packet for ", now - packetAt[user], s);
     }
     return r;
+}
+
+static DWORD __stdcall GetState(DWORD user, XINPUT_STATE *s) {
+    XINPUT_STATE pads[4];
+    DWORD results[4], i;
+    if (user > 3 || !s) return realGet(user, s);
+    if (user) return 1167;
+    for (i = 0; i < 4; i++) results[i] = watch(i, &pads[i]);
+    for (i = 0; results[gamePad] && i < 4; i++)
+        if (!results[i]) take(i);
+    if (results[gamePad]) return results[gamePad];
+    *s = pads[gamePad];
+    return 0;
 }
 
 typedef struct { DWORD OriginalFirstThunk, TimeDateStamp, ForwarderChain, Name, FirstThunk; } ImportDesc;
@@ -204,6 +236,7 @@ BOOL __stdcall DllMain(HANDLE self, DWORD reason, void *reserved) {
         put(hook() ? "waiting for the game to look up XInputSetState (small motor on or off, large motor in 256 steps)\r\n"
                    : "GetProcAddress not found in GTAIV.exe's imports: rumble left as the game sends it\r\n");
         put("rumble lines: pad, then what the game sends, large small > sent to the pad\r\n");
+        put("the game sees one pad, the one last pressed, as its pad 0\r\n");
         put("input lines, bits in hex: 1 up, 2 down, 4 left, 8 right, 10 options, 20 share, 40 L3, 80 R3,\r\n"
             "  100 L1, 200 R1, 1000 cross, 2000 circle, 4000 square, 8000 triangle, 10000 L2, 20000 R2,\r\n"
             "  40000 left stick, 80000 right stick\r\n");
