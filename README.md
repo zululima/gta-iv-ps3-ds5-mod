@@ -16,9 +16,9 @@ the trigger's own motor on an Xbox One or Series pad.
 | PS3 rumble | As the PS3's DualShock 3 gives it: the small motor only on or off, the large motor in 256 steps. |
 | PS3 drive-bys | L1 fires at once, as on the PS3, by turning off the GTA V style drive-bys of Proper Cover and Drive-by. |
 | Plus: DualSense triggers | R2 gives a light click for the pistol, shotgun, sniper rifle and rocket launcher, before the point where the game fires, so the click fires the gun. Automatic guns resist lightly until the first bullet, then leave R2 free and pulse it once per bullet. Both triggers stay free when unarmed, with a grenade or molotov, in vehicles and in menus, and L2 always does. Taking out the phone or cycling weapons leaves R2 as it was. |
-| Plus: Xbox triggers | RT's own motor buzzes at 25 of 100: for 80 ms at each shot of a gun with a click, and for half the time between bullets of an automatic gun. It can only buzz, not push back. With several pads, only those whose RT is still held buzz, or all of them when none is. |
+| Plus: Xbox triggers | RT's own motor buzzes at 25 of 100: for 80 ms at each shot of a gun with a click, and for half the time between bullets of an automatic gun. It can only buzz, not push back. With several pads, only the pad in use buzzes. |
 | Fix: quitting | Turns off Console Select Menu, whose plugin can keep the game from quitting ([issue 4](https://github.com/gennariarmando/iv-console-select-menu/issues/4), [issue 9](https://github.com/gennariarmando/iv-console-select-menu/issues/9)). |
-| Fix: two pads | With two pads connected, the game sends all rumble to its first pad, whichever one you hold, and its phone ignores the D-pad. The game now sees one pad, the one last pressed, so rumble and the phone follow the pad in your hands. One player at a time. |
+| Fix: two pads | With two pads connected, the game sends all rumble to its first pad, whichever one you hold, and its phone ignores the D-pad. The game now sees one pad, the one last pressed, so rumble, the phone and the trigger effects follow the pad in your hands, and the DualSense's triggers rest while an Xbox pad is in use. One player at a time. |
 | Fix: screen | On KDE Plasma, gamescope opens on the primary screen, whichever screen has focus. |
 
 To install it, follow [src/installing.md](src/installing.md): what the mod puts
@@ -50,8 +50,10 @@ How R2 pushes back on a DualSense for each weapon, drawn from the effects
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 The Xbox buzz was tried with an Xbox Series X|S pad over USB under xone 0.5.8
-outside the game, and is not tested in the game yet. The two-pad fix has run
-against simulated pads, not yet in the game.
+outside the game, and is not tested in the game yet. With a DualSense and that
+pad connected, the two-pad fix moved rumble and the phone to the pad in use in
+the game; the trigger effects following it have run against simulated pads
+only.
 
 ## How it works
 
@@ -70,7 +72,8 @@ against simulated pads, not yet in the game.
   script functions after each frame and sends the trigger effects, with a
   count of the shots of guns with a click, to 127.0.0.1:47612, where systemd
   starts `src/linux/gta-iv-triggers`. It writes the effects to the DualSense
-  and buzzes RT on Xbox pads. `gta-iv-triggers test 01 28 80` tries one
+  or buzzes RT on an Xbox pad, whichever was pressed last, which it reads
+  from the pads' input devices. `gta-iv-triggers test 01 28 80` tries one
   effect on both DualSense triggers, and `gta-iv-triggers xbox 25 80` buzzes
   RT on every Xbox pad.
 - `src/xone/trigger-rumble.patch` gives each pad under xone a
