@@ -8,8 +8,9 @@ is b"GT4T" and 22 bytes: the right trigger's effect (mode and 10 parameters), th
 and from newer plugins a 23rd byte that counts the shots of single-shot guns. With no datagram for
 2 s the triggers go back to off, and after 2 minutes the program exits.
 
-An Xbox pad needs xone with src/xone/trigger-rumble.patch, whose trigger_rumble file sets the
-trigger motors. RT buzzes for each single shot and while an automatic gun's pulse is on.
+An Xbox pad needs the xone driver of https://github.com/TaitoUnited/xone, whose trigger_rumble
+file sets the trigger motors. RT buzzes for each single shot and while an automatic gun's pulse is
+on.
 
 The effects follow the pad last pressed, the one ps3-rumble.asi gives the game as its only pad, read
 here from the pads' input devices: the DualSense's triggers stay off while an Xbox pad is in use,

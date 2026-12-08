@@ -40,9 +40,9 @@ How R2 pushes back on a DualSense for each weapon, drawn from the effects
 - For the triggers: Python 3 and a systemd user session.
   - A DualSense over USB or Bluetooth, with the udev rules of Steam's
     `steam-devices` package.
-  - Or an Xbox One or Series pad under
-    [xone](https://github.com/dlundqvist/xone), the Linux driver for Xbox
-    pads, built with `src/xone/trigger-rumble.patch`.
+  - Or an Xbox One or Series pad under the xone driver of
+    [TaitoUnited/xone](https://github.com/TaitoUnited/xone), whose
+    `trigger_rumble` file sets the trigger motors.
 - clang, lld and llvm to build the plugins, the packages `clang`, `lld` and
   `llvm` on Arch Linux.
 - For the loading screens: Python 3 and Pillow, which writes the DXT1
@@ -50,10 +50,11 @@ How R2 pushes back on a DualSense for each weapon, drawn from the effects
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
 The Xbox buzz was felt in the game with an Xbox Series X|S pad over USB under
-xone 0.5.8, and `journalctl --user -u gta-iv-triggers` shows which pads it
-buzzes. With a DualSense and that pad connected, rumble, the phone and the
-trigger effects followed the pad in use in the game: RT buzzed on the Xbox
-pad's shots, and the DualSense's effects came back when it was picked up again.
+xone 0.5.8 with the trigger change TaitoUnited/xone carries, and
+`journalctl --user -u gta-iv-triggers` shows which pads it buzzes. With a
+DualSense and that pad connected, rumble, the phone and the trigger effects
+followed the pad in use in the game: RT buzzed on the Xbox pad's shots, and
+the DualSense's effects came back when it was picked up again.
 
 ## How it works
 
@@ -76,10 +77,9 @@ pad's shots, and the DualSense's effects came back when it was picked up again.
   from the pads' input devices. `gta-iv-triggers test 01 28 80` tries one
   effect on both DualSense triggers, and `gta-iv-triggers xbox 25 80` buzzes
   RT on every Xbox pad.
-- `src/xone/trigger-rumble.patch` gives each pad under xone a
-  `trigger_rumble` file that sets the two trigger motors, which Linux's
-  rumble interface has no channel for: xone, like the kernel's own xpad,
-  sends them 0 otherwise.
+- TaitoUnited/xone gives each Xbox pad a `trigger_rumble` file that sets the
+  two trigger motors, which Linux's rumble interface has no channel for: the
+  original xone, like the kernel's own xpad, sends them 0.
 - `src/loading-screens/console-dat.py` writes the loading screen lists that
   show the logos, then one painting per screen in the PS3's order, and
   `add-paintings.py` beside it puts the three paintings the PS3 texture file
