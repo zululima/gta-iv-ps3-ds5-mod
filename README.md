@@ -49,11 +49,12 @@ How R2 pushes back on a DualSense for each weapon, drawn from the effects
   textures, the package `python-pillow` on Arch Linux. Tested with Pillow 13.0.
 
 Tested on CachyOS with KDE Plasma 6.8, Proton Experimental and gamescope 3.17.
-The Xbox buzz was tried with an Xbox Series X|S pad over USB under xone 0.5.8
-outside the game, and is not tested in the game yet. With a DualSense and that
-pad connected, the two-pad fix moved rumble and the phone to the pad in use in
-the game; the trigger effects following it have run against simulated pads
-only.
+The Xbox buzz was felt with an Xbox Series X|S pad over USB under xone 0.5.8
+outside the game, also with its grip motor running, but not yet in the game,
+where `journalctl --user -u gta-iv-triggers` shows which pads it buzzed. With a
+DualSense and that pad connected, the two-pad fix moved rumble and the phone to
+the pad in use in the game; the trigger effects following it have run against
+simulated pads only.
 
 ## How it works
 

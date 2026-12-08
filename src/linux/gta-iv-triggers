@@ -14,7 +14,8 @@ trigger motors. RT buzzes for each single shot and while an automatic gun's puls
 The effects follow the pad last pressed, the one ps3-rumble.asi gives the game as its only pad, read
 here from the pads' input devices: the DualSense's triggers stay off while an Xbox pad is in use,
 and only the Xbox pad in use buzzes. Until a pad is pressed, the DualSense gets the effects and RT
-buzzes on each Xbox pad whose RT is pressed, or on every one when none is.
+buzzes on each Xbox pad whose RT is pressed, or on every one when none is. The journal gets the pad
+in use and, whenever it changes, which pads RT buzzes on or why it found none.
 
 Run by hand with an effect, such as `gta-iv-triggers test 01 28 80`, it sets that effect on both
 DualSense triggers, prints what the controller reports, and turns them off again.
@@ -113,6 +114,13 @@ class Pad:
 class Xbox:
     def __init__(self):
         self.on = set()
+        self.said = None
+
+    def say(self, text):
+        """Prints what a buzz found when it differs from what the last one found."""
+        if text != self.said:
+            print(text, flush=True)
+            self.said = text
 
     @staticmethod
     def pads():
@@ -136,16 +144,15 @@ class Xbox:
             return (value - low) / max(1, high - low)
         return None
 
-    @staticmethod
-    def write(pad, strength):
+    def write(self, pad, strength):
         try:
             fd = os.open(pad, os.O_WRONLY)
             try:
                 os.write(fd, b"0 %d" % strength)
             finally:
                 os.close(fd)
-        except OSError:
-            pass
+        except OSError as e:
+            self.say("RT write to %s failed: %s" % (pad, e))
 
     @staticmethod
     def node(pad):
@@ -159,11 +166,16 @@ class Xbox:
                 self.write(pad, 0)
             self.on.clear()
             return
+        if use == "dualsense":
+            return
         pads = self.pads()
         if use:
             pads = [p for p in pads if self.node(p) == use]
         elif not every:
             pads = [p for p in pads if (self.rt(p) or 0) > 0.25] or pads
+        names = ", ".join(os.path.basename(os.path.dirname(p)) for p in pads)
+        self.say("RT buzzes on " + names if pads else "RT buzz found no Xbox pad%s with a writable "
+                 "trigger_rumble file" % (" on " + use if use else ""))
         for pad in pads:
             self.write(pad, strength)
             self.on.add(pad)
